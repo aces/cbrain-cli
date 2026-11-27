@@ -32,6 +32,13 @@ def test_main_logout_bypasses_authentication(monkeypatch, sessions_creds_file, c
     assert not sessions_creds_file.exists()
 
 
+def test_main_logout_removes_undecodable_credentials_file(monkeypatch, sessions_creds_file):
+    sessions_creds_file.write_bytes('{"username": "José"}'.encode("latin-1"))  # not valid UTF-8
+    result = run_main(monkeypatch, ["cbrain", "logout"])
+    assert result == 0
+    assert not sessions_creds_file.exists()
+
+
 def test_config_import_does_not_create_home_dir(monkeypatch, tmp_path):
     home = tmp_path / "home"
     home.mkdir()
