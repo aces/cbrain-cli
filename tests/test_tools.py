@@ -86,3 +86,50 @@ def test_show_tool_finds_tool_on_second_page(monkeypatch):
     )
     result = show_tool(make_args(id=99))
     assert result["name"] == "Target"
+
+
+def test_show_tool_stops_when_server_ignores_page(monkeypatch):
+    """A server that returns every tool whatever ``page`` is ends the search."""
+    mock_http_response = MagicMock()
+    mock_http_response.__enter__.return_value.read.return_value = json.dumps(
+        [{"id": i, "name": f"T{i}"} for i in range(1, 26)]
+    ).encode()
+    mock_http_response.__exit__.return_value = False
+    # Finite side_effect: a regression fails with StopIteration instead of looping forever.
+    mock_urlopen = MagicMock(side_effect=[mock_http_response] * 5)
+    monkeypatch.setattr("urllib.request.urlopen", mock_urlopen)
+    with pytest.raises(CliApiError, match="Tool with ID 99 not found"):
+        show_tool(make_args(id=99))
+    assert mock_urlopen.call_count == 2
+
+
+def test_show_tool_finds_tool_in_unpaginated_list_with_one_request(monkeypatch):
+    mock_http_response = MagicMock()
+    mock_http_response.__enter__.return_value.read.return_value = json.dumps(
+        [{"id": i, "name": f"T{i}"} for i in range(1, 26)]
+    ).encode()
+    mock_http_response.__exit__.return_value = False
+    mock_urlopen = MagicMock(return_value=mock_http_response)
+    monkeypatch.setattr("urllib.request.urlopen", mock_urlopen)
+    result = show_tool(make_args(id=5))
+    assert result["name"] == "T5"
+    assert mock_urlopen.call_count == 1
+
+
+def test_show_tool_keeps_paging_while_pages_add_new_tools(monkeypatch):
+    """A paginating server: a full page of new tools still leads to the next page."""
+    pages = []
+    for items in (
+        [{"id": i, "name": f"T{i}"} for i in range(1, 21)],
+        [{"id": i, "name": f"T{i}"} for i in range(21, 41)],
+        [{"id": 99, "name": "Target"}],
+    ):
+        page = MagicMock()
+        page.__enter__.return_value.read.return_value = json.dumps(items).encode()
+        page.__exit__.return_value = False
+        pages.append(page)
+    mock_urlopen = MagicMock(side_effect=pages)
+    monkeypatch.setattr("urllib.request.urlopen", mock_urlopen)
+    result = show_tool(make_args(id=99))
+    assert result["name"] == "Target"
+    assert mock_urlopen.call_count == 3
