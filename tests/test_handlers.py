@@ -223,7 +223,9 @@ def test_whoami_user_version_does_not_print_debug_lines(monkeypatch, capsys):
         b'{"user_id": 1, "cbrain_api_token": "test-token"}'
     )
     mock_http_response.__exit__.return_value = False
-    monkeypatch.setattr("urllib.request.urlopen", MagicMock(return_value=mock_http_response))
+    monkeypatch.setattr(
+        "cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(return_value=mock_http_response)
+    )
 
     whoami_user(make_args(version=True))
 

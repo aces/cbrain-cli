@@ -36,7 +36,7 @@ def test_show_project_no_credentials_returns_none(creds_file):
 def test_show_project_by_id_http_404_raises_cli_api_error(monkeypatch):
     """HTTP 404 on project lookup is converted to CliApiError."""
     monkeypatch.setattr(
-        "urllib.request.urlopen",
+        "cbrain_cli.cli_utils._HTTP_OPENER.open",
         MagicMock(side_effect=urllib.error.HTTPError(URL, 404, "Not Found", {}, None)),
     )
     with pytest.raises(CliApiError, match="Project with ID 5 not found"):
@@ -55,7 +55,7 @@ def test_show_project_stale_group_raises_and_cleans_credentials(monkeypatch, cre
 
     write_auth_credentials(creds_file, current_group_id=99)
     monkeypatch.setattr(
-        "urllib.request.urlopen",
+        "cbrain_cli.cli_utils._HTTP_OPENER.open",
         MagicMock(side_effect=urllib.error.HTTPError(URL, 404, "Not Found", {}, None)),
     )
     with pytest.raises(CliApiError):
@@ -77,7 +77,9 @@ def test_switch_project_all_saves_credentials(monkeypatch, creds_file):
     switch_response = MagicMock()
     switch_response.__enter__.return_value.read.return_value = b""
     switch_response.__enter__.return_value.status = 200
-    monkeypatch.setattr("urllib.request.urlopen", MagicMock(side_effect=[switch_response]))
+    monkeypatch.setattr(
+        "cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(side_effect=[switch_response])
+    )
 
     result = switch_project(make_args(group_id="all"))
     assert result == {"id": "all", "name": "all"}
@@ -113,7 +115,7 @@ def test_switch_project_saves_credentials(monkeypatch, creds_file):
     ).encode()
     project_details_response.__enter__.return_value.status = 200
     monkeypatch.setattr(
-        "urllib.request.urlopen",
+        "cbrain_cli.cli_utils._HTTP_OPENER.open",
         MagicMock(side_effect=[session_delete_response, project_details_response]),
     )
 
@@ -156,7 +158,7 @@ def test_switch_project_updates_named_session_not_active(monkeypatch, creds_file
     ).encode()
     project_details_response.__enter__.return_value.status = 200
     monkeypatch.setattr(
-        "urllib.request.urlopen",
+        "cbrain_cli.cli_utils._HTTP_OPENER.open",
         MagicMock(side_effect=[switch_response, project_details_response]),
     )
 
@@ -193,7 +195,9 @@ def test_unswitch_project_clears_named_session_not_active(monkeypatch, creds_fil
     mock_urlopen = MagicMock()
     mock_urlopen.__enter__.return_value.read.return_value = b"{}"
     mock_urlopen.__enter__.return_value.status = 200
-    monkeypatch.setattr("urllib.request.urlopen", MagicMock(return_value=mock_urlopen))
+    monkeypatch.setattr(
+        "cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(return_value=mock_urlopen)
+    )
 
     unswitch_project(make_args())
     saved = json.loads(creds_file.read_text())

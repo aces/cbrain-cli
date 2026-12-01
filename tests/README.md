@@ -2,7 +2,7 @@
 
 This directory contains the unit test suite for the CBRAIN CLI.
 
-Where tests touch the network, the HTTP layer (`urllib.request.urlopen`) is
+Where tests touch the network, the HTTP layer (`cbrain_cli.cli_utils._HTTP_OPENER.open`) is
 mocked, so **no real CBRAIN server is required**. Many tests exercise
 parsers, formatters, config, or dispatch and do not use HTTP at all. For
 live-server end-to-end output checks, see

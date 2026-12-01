@@ -13,7 +13,7 @@ def test_main_invalid_pagination_skips_network(monkeypatch):
         urlopen_called.append(True)
         raise AssertionError("urlopen must not be called for invalid pagination")
 
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", fake_urlopen)
     result = run_main(monkeypatch, ["cbrain", "task", "list", "--page", "0"])
     assert result == 1
     assert urlopen_called == []

@@ -52,7 +52,7 @@ def test_list_files_passes_filter_params(monkeypatch):
         cm.__exit__.return_value = False
         return cm
 
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", fake_urlopen)
     list_files(_args(group_id=5, dp_id=9, user_id=None, parent_id=None, file_type="TextFile"))
     assert "group_id=5" in captured["url"]
     assert "data_provider_id=9" in captured["url"]
@@ -126,7 +126,7 @@ def test_upload_file_success(monkeypatch, tmp_path):
         cm.__exit__.return_value = False
         return cm
 
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", fake_urlopen)
     result = upload_file(
         _args(file_path=str(upload_path), data_provider=1, group_id=2),
     )

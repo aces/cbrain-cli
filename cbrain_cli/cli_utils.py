@@ -37,6 +37,16 @@ def debug_log(message: str) -> None:
         print(f"[DEBUG] {message}", file=sys.stderr)
 
 
+class _HttpOnlyHandler(urllib.request.BaseHandler):
+    def default_open(self, request):
+        # urllib runs this before opening any URL, including redirects.
+        if request.type not in ("http", "https"):
+            raise CliValidationError("CBRAIN URLs must use HTTP or HTTPS")
+
+
+_HTTP_OPENER = urllib.request.build_opener(_HttpOnlyHandler())
+
+
 class CbrainClient:
     """
     Holds auth state and issues JSON requests against a CBRAIN server.
@@ -67,7 +77,7 @@ class CbrainClient:
         """
         Issue an HTTP request and return (raw_bytes, status).
         """
-        target = path if path.startswith(("http://", "https://")) else f"{self.base_url}{path}"
+        target = path if urllib.parse.urlsplit(path).scheme else f"{self.base_url}{path}"
         if params:
             target = f"{target}?{urllib.parse.urlencode(params)}"
         hdrs = headers or auth_headers(self.token)
@@ -82,7 +92,7 @@ class CbrainClient:
         debug_log(f"{method} {display_path}")
         req = urllib.request.Request(target, data=body, headers=hdrs, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with _HTTP_OPENER.open(req, timeout=self.timeout) as r:
                 status = r.status
                 debug_log(f"→ HTTP {status}")
                 return r.read(), status

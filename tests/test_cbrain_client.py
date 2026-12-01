@@ -1,9 +1,13 @@
 import urllib.error
+import urllib.request
+from email.message import Message
+from io import BytesIO
+from unittest.mock import Mock
 
 import pytest
 
 import cbrain_cli.cli_utils as cu
-from cbrain_cli.cli_utils import CbrainClient, CliApiError
+from cbrain_cli.cli_utils import CbrainClient, CliApiError, CliValidationError
 from cbrain_cli.config import DEFAULT_TIMEOUT
 from tests.conftest import TOKEN, URL, install_auth
 
@@ -61,11 +65,49 @@ def test_get_multiple_params(client, capture_urlopen):
     assert "per_page=25" in captured["url"]
 
 
-def test_get_absolute_url(client, capture_urlopen):
+@pytest.mark.parametrize("absolute_url", [f"{URL}/tools", "https://example.test/tools"])
+def test_get_absolute_url(client, capture_urlopen, absolute_url):
     configure, captured = capture_urlopen
     configure({"id": 1})
-    client.get(f"{URL}/tools")
-    assert captured["url"] == f"{URL}/tools"
+    client.get(absolute_url)
+    assert captured["url"] == absolute_url
+
+
+@pytest.mark.parametrize(
+    ("base_url", "path"),
+    [
+        ("file:///tmp", "/tools"),
+        ("ftp://example.test", "/tools"),
+        (URL, "file:///tmp/tools"),
+        (URL, "ftp://example.test/tools"),
+    ],
+)
+def test_get_rejects_non_http_urls(base_url, path, monkeypatch):
+    file_open = Mock()
+    ftp_open = Mock()
+    monkeypatch.setattr(urllib.request.FileHandler, "file_open", file_open)
+    monkeypatch.setattr(urllib.request.FTPHandler, "ftp_open", ftp_open)
+
+    with pytest.raises(CliValidationError, match="must use HTTP or HTTPS"):
+        CbrainClient(base_url).get(path)
+
+    file_open.assert_not_called()
+    ftp_open.assert_not_called()
+
+
+def test_get_rejects_redirect_to_ftp(client, monkeypatch):
+    headers = Message()
+    headers["Location"] = "ftp://example.test/tools"
+    redirect = urllib.response.addinfourl(BytesIO(), headers, f"{URL}/tools", 302)
+    redirect.msg = "Found"
+    monkeypatch.setattr(urllib.request.HTTPHandler, "http_open", Mock(return_value=redirect))
+    ftp_open = Mock()
+    monkeypatch.setattr(urllib.request.FTPHandler, "ftp_open", ftp_open)
+
+    with pytest.raises(CliValidationError, match="must use HTTP or HTTPS"):
+        client.get("/tools")
+
+    ftp_open.assert_not_called()
 
 
 def test_get_relative_path_from_credentials(capture_urlopen):
