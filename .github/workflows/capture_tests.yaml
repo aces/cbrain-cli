@@ -82,7 +82,8 @@ jobs:
 
       ###########################################################
       - name: Reload Cached Gems
-        uses: actions/cache@6f8efc29b200d32929f49075959781ed54ec270c # v3, speeds up 'Prepare Ruby Gems' below
+        # Speeds up 'Prepare Ruby Gems' below.
+        uses: actions/cache@6f8efc29b200d32929f49075959781ed54ec270c # v3
         with:
           path: server/gem-cache
           key: ubuntu-24-gems-${{ hashFiles('server/BrainPortal/Gemfile') }}
