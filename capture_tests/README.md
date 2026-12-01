@@ -11,7 +11,7 @@ This layer intentionally provides a strong but slower signal: CI provisions Mari
 3. `run_and_diff_captures` normalizes variable timestamps and compares the result with `expected_captures.txt`.
 4. A difference fails the test and produces `git_captures.diff`.
 
-The GitHub Actions workflow in `.github/workflows/capture_tests.yaml` provisions a seeded CBRAIN test server, runs this workflow, and uploads the diff artifact when present. It checks out the current default branch of `aces/cbrain`, so a passing run is also the repository's live-server compatibility signal.
+The [GitHub Actions capture workflow](../.github/workflows/capture_tests.yaml) provisions a seeded CBRAIN test server, runs the capture suite, and uploads the diff artifact when present. The actions are pinned by commit SHA. The CBRAIN server checkout follows the current default branch of `aces/cbrain`, so a passing run is also the repository's live-server compatibility signal.
 
 ## Running Locally
 

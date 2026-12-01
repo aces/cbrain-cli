@@ -159,4 +159,4 @@ The summer project is successful if:
 - one command family demonstrates the new architecture pattern;
 - documentation explains what was done and what remains.
 
-All summer-project definition-of-done criteria above are now met. The selected Phase 3 work is complete. Remaining work is limited to the ongoing Phase 5 compatibility cleanup tracked in `plan.md` item 27.
+All summer-project definition-of-done criteria above are now met. The selected Phase 3 work is complete. The broader backlog still tracks endpoint-path consolidation in `plan.md` item 27 and lightweight CLI integration tests in item 30.

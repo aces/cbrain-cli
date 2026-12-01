@@ -32,10 +32,7 @@ ID   Type       File Name
 
 ### Raw JSON Output
 
-Commands that return API data also support a `--json` flag that skips the
-formatter and dumps the raw response. Useful for scripting or piping into
-other tools. Session commands such as `login` and `logout` still print
-plain text.
+Supported data commands use `--json` for a JSON document or `--jsonl` for newline-delimited JSON. Operation commands can emit structured results derived from the API response. Session commands such as `login` and `logout` still print plain text.
 
 ## The Formatter Files 🗂️
 

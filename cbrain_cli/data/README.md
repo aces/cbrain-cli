@@ -57,6 +57,7 @@ Think of these Python modules as your direct bridge to CBRAIN's resources. They 
 * **`tools.py` & `tool_configs.py`**: Manages the scientific tools available on CBRAIN (`cbrain tool` / `cbrain tool-config`).
   * `cbrain tool list`
   * `cbrain tool show 8`
+  * `tool show` searches the tool list and ends the search if the server repeats previously seen tool IDs without returning any new ones.
   * `cbrain tool-config list`
   * `cbrain tool-config show 12`
   * `cbrain tool-config boutiques-descriptor 12`
