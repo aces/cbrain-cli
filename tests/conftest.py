@@ -92,6 +92,7 @@ def capture_urlopen(monkeypatch):
             captured["headers"] = request.headers
             captured["data"] = request.data
             captured["method"] = request.method
+            captured["timeout"] = kwargs.get("timeout")
             mock_http_response = MagicMock()
             if raw_body is not None:
                 body = raw_body

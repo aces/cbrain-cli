@@ -1,4 +1,6 @@
-from cbrain_cli.formatter import projects_fmt, tags_fmt, tasks_fmt
+import pytest
+
+from cbrain_cli.formatter import projects_fmt, tags_fmt, tasks_fmt, tool_configs_fmt
 from tests.conftest import make_args, parse_json_output
 
 
@@ -170,22 +172,16 @@ def test_print_provider_details_normal(capsys):
 
 
 def test_print_tool_configs_list_empty(capsys):
-    from cbrain_cli.formatter import tool_configs_fmt
-
     tool_configs_fmt.print_tool_configs_list([], make_args())
     assert "No tool configurations found." in capsys.readouterr().out
 
 
 def test_print_tool_config_details_normal(capsys):
-    from cbrain_cli.formatter import tool_configs_fmt
-
     tool_configs_fmt.print_tool_config_details({"id": 1, "description": "cfg"}, make_args())
     assert "id: 1" in capsys.readouterr().out
 
 
 def test_print_boutiques_descriptor(capsys):
-    from cbrain_cli.formatter import tool_configs_fmt
-
     tool_configs_fmt.print_boutiques_descriptor({"name": "Tool"}, make_args())
     assert '"name": "Tool"' in capsys.readouterr().out
 
@@ -329,3 +325,86 @@ def test_print_task_operation_result_json(capsys):
     data = {"success_list": [1], "bac_ids": [9]}
     tasks_fmt.print_task_operation_result(data, make_args(json=True))
     assert parse_json_output(capsys) == data
+
+
+@pytest.mark.parametrize(
+    "formatter",
+    [
+        tags_fmt.print_tags_list,
+        tool_configs_fmt.print_tool_configs_list,
+        tool_configs_fmt.print_tool_config_details,
+        tool_configs_fmt.print_boutiques_descriptor,
+    ],
+)
+def test_formatters_skip_none_results(formatter, capsys):
+    formatter(None, make_args())
+    assert capsys.readouterr().out == ""
+
+
+def test_print_tags_list_with_data(capsys):
+    tags_fmt.print_tags_list(
+        [{"id": 7, "name": "reviewed", "user_id": 2, "group_id": 3}], make_args()
+    )
+    output = capsys.readouterr().out
+    assert "TAGS" in output
+    assert "reviewed" in output
+    assert "Total: 1 tag(s)" in output
+
+
+@pytest.mark.parametrize("operation", ["update", "delete"])
+def test_print_tag_operation_result_with_id(operation, capsys):
+    tags_fmt.print_tag_operation_result(operation, tag_id=7)
+    assert capsys.readouterr().out == f"Tag 7 {operation}d successfully!\n"
+
+
+@pytest.mark.parametrize(
+    ("error", "message"),
+    [("name taken", "name taken"), (None, "Tag create failed with status: 409")],
+)
+def test_print_tag_operation_error_normal(error, message, capsys):
+    tags_fmt.print_tag_operation_result(
+        "create", success=False, error_msg=error, response_status=409
+    )
+    assert capsys.readouterr().out == f"{message}\n"
+
+
+def test_print_tool_configs_list_with_defaults(capsys):
+    tool_configs_fmt.print_tool_configs_list(
+        [{"id": 7, "version_name": "stable", "description": "Default configuration"}],
+        make_args(),
+    )
+    output = capsys.readouterr().out
+    assert next(line for line in output.splitlines() if "stable" in line).split() == [
+        "7",
+        "stable",
+        "1",
+        "Default",
+        "configuration",
+    ]
+    assert "Total: 1 configuration(s)" in output
+
+
+@pytest.mark.parametrize(
+    ("formatter", "data"),
+    [
+        (tags_fmt.print_tag_details, {"id": 7, "name": "reviewed"}),
+        (tool_configs_fmt.print_tool_configs_list, [{"id": 7}]),
+        (tool_configs_fmt.print_tool_config_details, {"id": 7}),
+        (tool_configs_fmt.print_boutiques_descriptor, {"name": "Tool"}),
+    ],
+)
+@pytest.mark.parametrize("mode", ["json", "jsonl"])
+def test_tag_and_tool_config_machine_output(formatter, data, mode, capsys):
+    formatter(data, make_args(**{mode: True}))
+    assert parse_json_output(capsys) == (
+        data[0] if isinstance(data, list) and mode == "jsonl" else data
+    )
+
+
+def test_empty_tool_config_details_and_descriptor(capsys):
+    tool_configs_fmt.print_tool_config_details({}, make_args())
+    tool_configs_fmt.print_boutiques_descriptor({}, make_args())
+    assert capsys.readouterr().out.splitlines() == [
+        "No tool configuration found.",
+        "No Boutiques descriptor found.",
+    ]

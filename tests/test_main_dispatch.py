@@ -3,10 +3,21 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 from tests.conftest import install_auth, run_main
 
 
-def test_main_invalid_pagination_skips_network(monkeypatch):
+@pytest.mark.parametrize(
+    ("flag", "value", "message"),
+    [
+        ("--page", "0", "page must be 1 or greater"),
+        ("--per-page", "1", "per-page must be between 5 and 1000"),
+    ],
+)
+def test_main_invalid_pagination_skips_network(
+    monkeypatch, fake_credentials, capsys, flag, value, message
+):
     urlopen_called = []
 
     def fake_urlopen(*_args, **_kwargs):
@@ -14,8 +25,9 @@ def test_main_invalid_pagination_skips_network(monkeypatch):
         raise AssertionError("urlopen must not be called for invalid pagination")
 
     monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", fake_urlopen)
-    result = run_main(monkeypatch, ["cbrain", "task", "list", "--page", "0"])
+    result = run_main(monkeypatch, ["cbrain", "task", "list", flag, value])
     assert result == 1
+    assert message in capsys.readouterr().out
     assert urlopen_called == []
 
 
