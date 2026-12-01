@@ -105,9 +105,11 @@ def capture_urlopen(monkeypatch):
             return mock_http_response
 
         if side_effect is not None:
-            monkeypatch.setattr("urllib.request.urlopen", MagicMock(side_effect=side_effect))
+            monkeypatch.setattr(
+                "cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(side_effect=side_effect)
+            )
         else:
-            monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+            monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", fake_urlopen)
 
     captured = {}
     return configure, captured
@@ -121,7 +123,7 @@ def fake_credentials(_isolate_credentials):
 
 @pytest.fixture
 def mock_urlopen(monkeypatch):
-    """Patch urllib.request.urlopen with a single-response MagicMock.
+    """Patch cbrain_cli.cli_utils._HTTP_OPENER.open with a single-response MagicMock.
 
     Returns a callable configure_mock_response(response_json, status=200) that installs the mock.
     MagicMock chaining handles the context-manager protocol automatically.
@@ -135,7 +137,7 @@ def mock_urlopen(monkeypatch):
         second_http_response.__enter__.return_value.read.return_value = json.dumps({...}).encode()
         second_http_response.__enter__.return_value.status = 200
         monkeypatch.setattr(
-            "urllib.request.urlopen",
+            "cbrain_cli.cli_utils._HTTP_OPENER.open",
             MagicMock(side_effect=[first_http_response, second_http_response]),
         )
     """
@@ -146,6 +148,8 @@ def mock_urlopen(monkeypatch):
             response_json
         ).encode()
         mock_http_response.__enter__.return_value.status = status
-        monkeypatch.setattr("urllib.request.urlopen", MagicMock(return_value=mock_http_response))
+        monkeypatch.setattr(
+            "cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(return_value=mock_http_response)
+        )
 
     return configure_mock_response

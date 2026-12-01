@@ -44,18 +44,18 @@ jobs:
 
       ###########################################################
       - name: Checkout CBRAIN-CLI Codebase
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       ###########################################################
       - name: Checkout CBRAIN Server Codebase
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: aces/cbrain
           path: ./server
 
       ###########################################################
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
         with:
           ruby-version: 2.7.2
 
@@ -82,7 +82,7 @@ jobs:
 
       ###########################################################
       - name: Reload Cached Gems
-        uses: actions/cache@v3 # speeds up 'Prepare Ruby Gems' below
+        uses: actions/cache@6f8efc29b200d32929f49075959781ed54ec270c # v3, speeds up 'Prepare Ruby Gems' below
         with:
           path: server/gem-cache
           key: ubuntu-24-gems-${{ hashFiles('server/BrainPortal/Gemfile') }}
@@ -147,7 +147,7 @@ jobs:
       ###########################################################
       - name: Save Error Diffs
         if: ${{ failure() || success() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           if-no-files-found: ignore
           name: git_captures.diff
@@ -161,7 +161,7 @@ jobs:
       #- name: Notify Slack
       #  if: ${{ failure() || success() }}
       #  continue-on-error: true
-      #  uses: rtCamp/action-slack-notify@v2
+      #  uses: rtCamp/action-slack-notify@06cc13f74fa8d4d2296c09455d91e9453e4025f4 # v2
       #  env:
       #    SLACK_CHANNEL:  ${{ secrets.SLACK_CHANNEL || 'cbrain_ci' }}
       #    SLACK_COLOR:    ${{ job.status == 'success' && '#00ff00' || job.status == 'cancelled' && '#ffff00' || '#ff0000' }}

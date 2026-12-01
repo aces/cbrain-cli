@@ -23,7 +23,7 @@ def test_list_tools_passes_page_and_per_page(monkeypatch):
         mock_http_response.__exit__.return_value = False
         return mock_http_response
 
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", fake_urlopen)
     list_tools(make_args(page=2, per_page=10))
     assert "page=2" in captured["url"]
     assert "per_page=10" in captured["url"]
@@ -40,7 +40,9 @@ def test_show_tool_finds_tool_on_first_page(monkeypatch):
         [{"id": 3, "name": "MyTool"}, {"id": 4, "name": "Other"}]
     ).encode()
     mock_http_response.__exit__.return_value = False
-    monkeypatch.setattr("urllib.request.urlopen", MagicMock(return_value=mock_http_response))
+    monkeypatch.setattr(
+        "cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(return_value=mock_http_response)
+    )
     result = show_tool(make_args(id=3))
     assert result["id"] == 3
     assert result["name"] == "MyTool"
@@ -51,7 +53,9 @@ def test_show_tool_empty_first_page_raises_cli_api_error(monkeypatch):
     mock_http_response = MagicMock()
     mock_http_response.__enter__.return_value.read.return_value = b"[]"
     mock_http_response.__exit__.return_value = False
-    monkeypatch.setattr("urllib.request.urlopen", MagicMock(return_value=mock_http_response))
+    monkeypatch.setattr(
+        "cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(return_value=mock_http_response)
+    )
     with pytest.raises(CliApiError):
         show_tool(make_args(id=99))
 
@@ -64,7 +68,7 @@ def test_show_tool_stops_on_short_page(monkeypatch):
     mock_http_response.__enter__.return_value.read.return_value = page_data
     mock_http_response.__exit__.return_value = False
     mock_urlopen = MagicMock(return_value=mock_http_response)
-    monkeypatch.setattr("urllib.request.urlopen", mock_urlopen)
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", mock_urlopen)
     with pytest.raises(CliApiError):
         show_tool(make_args(id=99))
     assert mock_urlopen.call_count == 1
@@ -81,7 +85,7 @@ def test_show_tool_finds_tool_on_second_page(monkeypatch):
     ).encode()
     second_page.__exit__.return_value = False
     monkeypatch.setattr(
-        "urllib.request.urlopen",
+        "cbrain_cli.cli_utils._HTTP_OPENER.open",
         MagicMock(side_effect=[first_page, second_page]),
     )
     result = show_tool(make_args(id=99))
@@ -97,7 +101,7 @@ def test_show_tool_stops_when_server_ignores_page(monkeypatch):
     mock_http_response.__exit__.return_value = False
     # Finite side_effect: a regression fails with StopIteration instead of looping forever.
     mock_urlopen = MagicMock(side_effect=[mock_http_response] * 5)
-    monkeypatch.setattr("urllib.request.urlopen", mock_urlopen)
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", mock_urlopen)
     with pytest.raises(CliApiError, match="Tool with ID 99 not found"):
         show_tool(make_args(id=99))
     assert mock_urlopen.call_count == 2
@@ -110,7 +114,7 @@ def test_show_tool_finds_tool_in_unpaginated_list_with_one_request(monkeypatch):
     ).encode()
     mock_http_response.__exit__.return_value = False
     mock_urlopen = MagicMock(return_value=mock_http_response)
-    monkeypatch.setattr("urllib.request.urlopen", mock_urlopen)
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", mock_urlopen)
     result = show_tool(make_args(id=5))
     assert result["name"] == "T5"
     assert mock_urlopen.call_count == 1
@@ -129,7 +133,7 @@ def test_show_tool_keeps_paging_while_pages_add_new_tools(monkeypatch):
         page.__exit__.return_value = False
         pages.append(page)
     mock_urlopen = MagicMock(side_effect=pages)
-    monkeypatch.setattr("urllib.request.urlopen", mock_urlopen)
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", mock_urlopen)
     result = show_tool(make_args(id=99))
     assert result["name"] == "Target"
     assert mock_urlopen.call_count == 3

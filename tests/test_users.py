@@ -12,7 +12,7 @@ from tests.conftest import URL, install_auth, make_args, parse_json_output
 def test_user_details_http_error_raises(monkeypatch):
     install_auth()
     monkeypatch.setattr(
-        "urllib.request.urlopen",
+        "cbrain_cli.cli_utils._HTTP_OPENER.open",
         MagicMock(side_effect=urllib.error.HTTPError(URL, 500, "Err", {}, None)),
     )
     with pytest.raises(CliApiError) as exc_info:
@@ -26,7 +26,7 @@ def test_user_details_unexpected_error_raises(monkeypatch):
     def boom(_req, timeout=None):
         raise ValueError("parse fail")
 
-    monkeypatch.setattr("urllib.request.urlopen", boom)
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", boom)
     with pytest.raises(ValueError, match="parse fail"):
         user_details(1)
 
@@ -84,7 +84,9 @@ def test_whoami_version_token_mismatch_warning(monkeypatch, capsys):
         {"user_id": 99, "cbrain_api_token": "other-token"}
     ).encode()
     mock_http_response.__exit__.return_value = False
-    monkeypatch.setattr("urllib.request.urlopen", MagicMock(return_value=mock_http_response))
+    monkeypatch.setattr(
+        "cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(return_value=mock_http_response)
+    )
     assert whoami_user(make_args(version=True)) is None
     out = capsys.readouterr().out
     assert "WARNING: User ID mismatch" in out
