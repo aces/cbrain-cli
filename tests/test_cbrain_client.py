@@ -29,12 +29,14 @@ def test_strips_trailing_slash():
     assert CbrainClient(f"{URL}/", TOKEN).base_url == URL
 
 
-def test_default_timeout(client):
-    assert client.timeout == DEFAULT_TIMEOUT
+@pytest.mark.parametrize(("timeout", "expected"), [(None, DEFAULT_TIMEOUT), (99, 99)])
+def test_get_passes_timeout_to_opener(timeout, expected, capture_urlopen):
+    configure, captured = capture_urlopen
+    configure({})
 
+    CbrainClient(URL, TOKEN, timeout=timeout).get("/tools")
 
-def test_custom_timeout():
-    assert CbrainClient(URL, TOKEN, timeout=99).timeout == 99
+    assert captured["timeout"] == expected
 
 
 def test_from_credentials():

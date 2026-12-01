@@ -1,15 +1,17 @@
 import argparse
+import json
 import urllib.error
+from unittest.mock import Mock
 
 import pytest
 
-from cbrain_cli.cli_utils import CliApiError, CliValidationError
+from cbrain_cli.cli_utils import CbrainClient, CliApiError, CliValidationError
+from cbrain_cli.config import ACTIVE_SESSION_KEY
 from cbrain_cli.sessions import create_session, list_sessions, logout_session, switch_session
+from tests.conftest import sample_credentials
 
 
 def test_create_session_already_logged_in(sessions_creds_file, monkeypatch, capsys):
-    import json
-
     sessions_creds_file.write_text(
         json.dumps({"api_token": "tok", "cbrain_url": "http://localhost:3000", "user_id": 1})
     )
@@ -23,8 +25,6 @@ def test_create_session_already_logged_in(sessions_creds_file, monkeypatch, caps
 
 
 def test_create_session_expired_token_allows_relogin(sessions_creds_file, monkeypatch, capsys):
-    import json
-
     sessions_creds_file.write_text(
         json.dumps({"api_token": "dead", "cbrain_url": "http://localhost:3000", "user_id": 1})
     )
@@ -147,8 +147,6 @@ def test_logout_session_server_401_still_removes_file(monkeypatch, sessions_cred
 def test_create_session_unreachable_server_reports_connectivity(
     sessions_creds_file, monkeypatch, capsys
 ):
-    import json
-
     sessions_creds_file.write_text(
         json.dumps({"api_token": "tok", "cbrain_url": "http://localhost:3000", "user_id": 1})
     )
@@ -164,8 +162,6 @@ def test_create_session_unreachable_server_reports_connectivity(
 
 
 def test_create_session_server_error_reports_status(sessions_creds_file, monkeypatch, capsys):
-    import json
-
     sessions_creds_file.write_text(
         json.dumps({"api_token": "tok", "cbrain_url": "http://localhost:3000", "user_id": 1})
     )
@@ -195,8 +191,6 @@ def test_create_session_uses_default_url(monkeypatch, sessions_creds_file):
 def test_create_session_flat_file_allows_first_named_session(
     sessions_creds_file, monkeypatch, capsys
 ):
-    import json
-
     sessions_creds_file.write_text(
         json.dumps({"api_token": "tok", "cbrain_url": "http://localhost:3000", "user_id": 1})
     )
@@ -283,3 +277,165 @@ def test_create_session_password_from_env(monkeypatch, sessions_creds_file):
     )
     result = create_session(argparse.Namespace(server="http://localhost:3000", username="admin"))
     assert result == 0
+
+
+@pytest.mark.parametrize(
+    ("content", "code", "message"),
+    [("{", 1, "credentials file is corrupted"), ("{}", 0, "No saved sessions")],
+)
+def test_list_sessions_invalid_or_empty_file(sessions_creds_file, capsys, content, code, message):
+    sessions_creds_file.write_text(content)
+    assert list_sessions(argparse.Namespace()) == code
+    assert message in capsys.readouterr().out
+    assert sessions_creds_file.read_text() == content
+
+
+@pytest.mark.parametrize("named", [False, True], ids=["legacy", "named"])
+def test_list_sessions_marks_active_without_printing_token(sessions_creds_file, capsys, named):
+    default = sample_credentials(username="alice", api_token="private-token")
+    data = (
+        {"default": default, "prod": sample_credentials(username="bob"), ACTIVE_SESSION_KEY: "prod"}
+        if named
+        else default
+    )
+    sessions_creds_file.write_text(json.dumps(data))
+
+    assert list_sessions(argparse.Namespace()) == 0
+
+    output = capsys.readouterr().out
+    active = "prod" if named else "default"
+    assert f"Active session: {active}" in output
+    rows = [line.split() for line in output.splitlines() if line.startswith("*")]
+    assert [row[1] for row in rows] == [active]
+    assert "alice" in output
+    assert "private-token" not in output
+
+
+@pytest.mark.parametrize("named", [False, True], ids=["legacy", "named"])
+def test_switch_session_persists_active_session(sessions_creds_file, capsys, named):
+    default = sample_credentials(username="alice")
+    prod = sample_credentials(username="bob")
+    original = (
+        {"default": default, "prod": prod, ACTIVE_SESSION_KEY: "default"} if named else default
+    )
+    sessions_creds_file.write_text(json.dumps(original))
+    target = "prod" if named else "default"
+
+    assert switch_session(argparse.Namespace(session_target=target)) == 0
+
+    expected = {"default": default, ACTIVE_SESSION_KEY: target}
+    if named:
+        expected["prod"] = prod
+    assert json.loads(sessions_creds_file.read_text()) == expected
+    assert f"Switched to session '{target}'" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("target", "content", "message"),
+    [
+        (None, "{}", "Usage: cbrain switch_session"),
+        ("prod", "{", "credentials file is corrupted"),
+        ("prod", '{"default": {}}', "Available sessions: default"),
+        ("prod", "{}", "Available sessions: (none)"),
+    ],
+)
+def test_switch_session_rejects_invalid_selection(
+    sessions_creds_file, capsys, target, content, message
+):
+    sessions_creds_file.write_text(content)
+
+    assert switch_session(argparse.Namespace(session_target=target)) == 1
+
+    assert message in capsys.readouterr().out
+    assert sessions_creds_file.read_text() == content
+
+
+def test_create_session_forbidden_probe_preserves_credentials(
+    sessions_creds_file, monkeypatch, capsys
+):
+    original = sample_credentials()
+    sessions_creds_file.write_text(json.dumps(original))
+    monkeypatch.setattr(CbrainClient, "get", Mock(side_effect=CliApiError("Forbidden", status=403)))
+    post = Mock()
+    monkeypatch.setattr(CbrainClient, "post_form", post)
+
+    assert create_session(argparse.Namespace()) == 1
+
+    assert "HTTP 403 during session check" in capsys.readouterr().out
+    post.assert_not_called()
+    assert json.loads(sessions_creds_file.read_text()) == original
+
+
+def test_create_session_raises_unexpected_http_error(monkeypatch, sessions_creds_file):
+    error = CliApiError("Server error", status=500)
+    monkeypatch.setattr(CbrainClient, "post_form", Mock(side_effect=error))
+
+    with pytest.raises(CliApiError) as raised:
+        create_session(
+            argparse.Namespace(server="https://example.test", username="alice", password="test")
+        )
+
+    assert raised.value is error
+    assert not sessions_creds_file.exists()
+
+
+@pytest.mark.parametrize(
+    ("result", "error", "message"),
+    [
+        (({}, 202), None, "Logout failed for session 'prod'"),
+        (
+            None,
+            CliApiError("Server error", status=500),
+            "Logout request failed for 'prod': HTTP 500",
+        ),
+        (None, urllib.error.URLError("offline"), "Network error during logout for 'prod'"),
+    ],
+)
+def test_logout_session_removes_active_entry_after_remote_failure(
+    sessions_creds_file, monkeypatch, capsys, result, error, message
+):
+    default = sample_credentials(username="alice")
+    sessions_creds_file.write_text(
+        json.dumps({"default": default, "prod": sample_credentials(), ACTIVE_SESSION_KEY: "prod"})
+    )
+    send = Mock(return_value=result, side_effect=error)
+    monkeypatch.setattr(CbrainClient, "send", send)
+
+    assert logout_session(argparse.Namespace(session="prod")) == 0
+
+    send.assert_called_once_with("DELETE", "/session")
+    assert message in capsys.readouterr().out
+    assert json.loads(sessions_creds_file.read_text()) == {
+        "default": default,
+        ACTIVE_SESSION_KEY: "default",
+    }
+
+
+@pytest.mark.parametrize(
+    ("content", "target", "message", "remaining"),
+    [
+        ("{}", None, "Not logged in", {}),
+        (
+            '{"prod": {}}',
+            "missing",
+            "Not logged in to session 'missing'",
+            {"prod": {}, ACTIVE_SESSION_KEY: "prod"},
+        ),
+        ('{"prod": {}}', "prod", "Invalid credentials for session 'prod'", None),
+    ],
+)
+def test_logout_session_skips_http_without_usable_credentials(
+    sessions_creds_file, monkeypatch, capsys, content, target, message, remaining
+):
+    sessions_creds_file.write_text(content)
+    send = Mock()
+    monkeypatch.setattr(CbrainClient, "send", send)
+
+    assert logout_session(argparse.Namespace(session=target)) == 0
+
+    send.assert_not_called()
+    assert message in capsys.readouterr().out
+    if remaining is None:
+        assert not sessions_creds_file.exists()
+    else:
+        assert json.loads(sessions_creds_file.read_text()) == remaining
