@@ -54,9 +54,9 @@ def load_credentials():
     Load credentials from the session file.
     """
     try:
-        with open(CREDENTIALS_FILE) as f:
+        with open(CREDENTIALS_FILE, encoding="utf-8") as f:
             return json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError, OSError):
+    except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError, OSError):
         return None
 
 
@@ -164,7 +164,7 @@ def save_credentials(credentials):
         # Create with user-private permissions where supported.
         fd = os.open(CREDENTIALS_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
         try:
-            with os.fdopen(fd, "w") as f:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump(credentials, f, indent=2)
         finally:
             try:
@@ -173,5 +173,5 @@ def save_credentials(credentials):
                 pass
     else:
         # Non-POSIX: skip permission handling.
-        with open(CREDENTIALS_FILE, "w") as f:
+        with open(CREDENTIALS_FILE, "w", encoding="utf-8") as f:
             json.dump(credentials, f, indent=2)

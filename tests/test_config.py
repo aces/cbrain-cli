@@ -30,6 +30,18 @@ def test_load_credentials_corrupt_json(creds_file):
     assert load_credentials() is None
 
 
+def test_load_credentials_undecodable_file(creds_file):
+    creds_file.write_bytes('{"username": "José"}'.encode("latin-1"))  # not valid UTF-8
+    assert load_credentials() is None
+
+
+def test_update_active_credentials_keeps_utf8_non_ascii_values(creds_file):
+    data = sample_credentials(username="José")
+    creds_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    update_active_credentials({"current_group_id": 7})
+    assert load_credentials() == {**data, "current_group_id": 7}
+
+
 def test_save_and_load_credentials_round_trip(creds_file):
     data = sample_credentials()
     save_credentials(data)
