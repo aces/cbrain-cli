@@ -290,6 +290,16 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 
 **Verify:** Handler tests cover success, empty data, validation errors, and API errors.
 
+### Follow-up: Expand Python type annotations
+
+**Status:** Planned.
+
+- Start with the shared API client, credential and session helpers, and data-to-handler boundaries. Annotate parameters and return values, including optional values and legacy return shapes.
+- Extend annotations to handlers, formatters, and shared test helpers as those modules are updated. Use shared types for stable response shapes where they make contracts clearer, and keep dynamic server payloads flexible.
+- Use annotation syntax supported by the project's minimum Python version. Start static checking on the annotated modules and broaden it incrementally once the initial checks pass.
+
+**Verify:** Static checks pass for the initial scope, and unit and capture tests confirm that CLI behavior is preserved.
+
 ## 20. Add typed CLI exceptions
 
 **Status:** Completed in PR #50.
