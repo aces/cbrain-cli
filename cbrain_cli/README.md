@@ -34,7 +34,7 @@ flowchart TD
     F --> OUT["terminal"]
 ```
 
-Use `CbrainClient` for new API calls. Credentials load at command time via `from_credentials()` — never at import.
+Use `CbrainClient` for new API calls. `from_credentials()` loads credentials at command time. The client accepts only HTTP and HTTPS URLs, including redirect destinations.
 
 ## Golden Rules ✨
 

@@ -7,8 +7,7 @@ mocked, so **no real CBRAIN server is required**. Many tests exercise
 parsers, formatters, config, or dispatch and do not use HTTP at all. For
 live-server end-to-end output checks, see
 [capture_tests/README.md](../capture_tests/README.md). Those capture tests
-expect a seeded CBRAIN test instance; server setup follows the same pattern as
-CBRAIN's own [API testing frameworks](https://github.com/aces/cbrain/blob/master/BrainPortal/test_api/README.md).
+expect a seeded CBRAIN test instance. The [capture workflow](../.github/workflows/capture_tests.yaml) shows how CI provisions and seeds it.
 
 The planned testing strategy adds a middle layer of subprocess-level CLI tests
 using an isolated `HOME` and a lightweight fake HTTP server. Those tests should
@@ -61,7 +60,7 @@ Fixtures:
 - `_isolate_credentials` (autouse) — redirect the credentials file to a temp directory so the real `~/.config/cbrain` file is never touched
 - `creds_file` / `sessions_creds_file` — path to the isolated credentials file
 - `fake_credentials` — known credentials for `is_authenticated()` and `CbrainClient`
-- `mock_urlopen` — patch `urlopen` with one configurable response: `mock_urlopen(response_json, status=200)`
+- `mock_urlopen` — patch the shared HTTP opener with one configurable response: `mock_urlopen(response_json, status=200)`
 - `capture_urlopen` — like `mock_urlopen`, but also records URL, headers, method, and body; returns `(configure, captured)`
 
 **Note:** credential isolation is automatic. Unit tests must not depend on a real login session.
@@ -78,7 +77,7 @@ Fixtures:
 - `test_tags.py` — list, show, create, update, delete, missing-arg validation
 - `test_tasks.py` — list (`bourreau-id` filter), show, operation
 - `test_tool_configs.py` — list, show, Boutiques descriptor, missing ID
-- `test_tools.py` — list (pagination), show (multi-page search, not-found)
+- `test_tools.py` — list (pagination), show (multi-page search, repeated pages when the server ignores pagination, not-found)
 
 ### Formatter layer
 
@@ -91,9 +90,9 @@ Fixtures:
 
 ### Infrastructure
 
-- `test_cbrain_client.py` — URL normalization, timeouts, GET/POST/DELETE, query params, multipart, HTTP errors
+- `test_cbrain_client.py` — URL normalization, allowed schemes and redirects, timeouts, GET/POST/DELETE, query params, multipart, HTTP errors
 - `test_cli_utils_output.py` — tables, JSONL, `version_info`, `confirm_destructive`
-- `test_config.py` — credential load/save, permissions, corrupt JSON
+- `test_config.py` — UTF-8 credential load/save, permissions, corrupt JSON, undecodable files
 - `test_exit_codes.py` — mapped exit codes for HTTP, URL, validation, interrupt, unexpected errors
 - `test_sessions.py` — default and named login/logout, session listing and switching, backward-compatible credentials, and file cleanup
 - `test_users.py` — `user_details` / `whoami`, including named-session and login-then-whoami flows
@@ -101,5 +100,5 @@ Fixtures:
 ### Parsing and dispatch
 
 - `test_parser.py` — command registration, kebab→snake flags, `--json` / `--jsonl`, pagination flags
-- `test_main_dispatch.py` — auth bypass for logout/version, help paths, explicit session propagation, multi-session logout, and `task list bourreau-id`
+- `test_main_dispatch.py` — auth bypass for logout/version, help paths, explicit session propagation, multi-session logout, undecodable credential cleanup, and `task list bourreau-id`
 - `test_pagination.py` — page / per-page bounds and query-param injection

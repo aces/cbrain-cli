@@ -14,7 +14,8 @@ For the student-facing 3-month scope, use `summer-student-scope.md`. That docume
 
 ## Progress
 
-- Phase 1 items 1-7 completed in PR #45.
+- Phase 1 items 1-7 completed in PR #45. PR #52 handles servers that ignore pagination for item 3. PR #53 handles undecodable credentials for item 4.
+- PR #54 pinned GitHub Actions to full commit SHAs and restricted the shared HTTP client, including redirects, to HTTP and HTTPS.
 - Phase 2 item 8 completed in PR #45.
 - Phase 2 item 9 completed in PR #48.
 - Phase 2 items 10-12 completed in PR #49.
@@ -59,7 +60,7 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 
 ## 3. Fix `tool show <id>` lookup
 
-**Status:** Completed in PR #45.
+**Status:** Completed in PR #45. PR #52 stops the lookup when a page adds no new tool IDs, so a missing ID returns an error when the server ignores pagination.
 
 **Problem:** `tool show` fetches only the first `/tools` page and filters client-side, so valid tools outside page 1 can appear missing.
 
@@ -72,7 +73,7 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 
 ## 4. Allow `logout` to clean up invalid credentials
 
-**Status:** Completed in PR #45.
+**Status:** Completed in PR #45. PR #53 makes credentials I/O explicitly UTF-8 and lets `logout` clean up files that fail decoding.
 
 **Problem:** `main()` blocks `logout` behind `is_authenticated()`, making cleanup unreachable for malformed credentials.
 
@@ -146,7 +147,7 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 - Add a minimal unit test harness, preferably `pytest`.
 - Cover Phase 1 regressions first.
 - Include regression tests for empty list responses and other falsey-but-valid results.
-- Mock `urllib.request.urlopen` for request tests.
+- Mock the shared HTTP opener for request tests.
 - Run unit tests in CI.
 
 **Verify:** `python -m pytest` runs without a live CBRAIN server.
@@ -361,7 +362,7 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 - Centralize `get/post/put/delete`, auth headers, URL joining, JSON parsing, and HTTP error wrapping in the client.
 - Migrate one command family first.
 
-**Verify:** Client tests mock `urlopen`; URL generation and JSON handling are unit tested; migrated commands still pass capture tests.
+**Verify:** Client tests mock the HTTP transport. Unit coverage includes URL construction, JSON handling, and rejection of unsupported schemes and FTP redirects. Capture tests verify migrated commands against a live server.
 
 ## 26. Load authentication state at command execution time
 

@@ -71,6 +71,8 @@ This CLI interfaces with the CBRAIN REST API. For complete API documentation and
 
 ### Compatibility Target
 
+The CLI accepts HTTP and HTTPS server URLs and follows redirects only to those schemes. Use HTTPS for remote servers that handle credentials.
+
 The CLI does not currently claim compatibility with a numbered CBRAIN API release. Its end-to-end capture-test workflow checks the CLI against the current default branch of the [CBRAIN server repository](https://github.com/aces/cbrain), using that repository's seeded test database. Because the server checkout is not pinned, a passing capture-test run is the authoritative compatibility signal for the exact CLI commit being tested.
 
 The unit suite separately checks request construction and representative response handling without requiring a live server.
@@ -114,7 +116,7 @@ cbrain [options] <MODEL> <ACTION> [id_or_args]
 
 ### Sessions
 
-Credentials are stored in `~/.config/cbrain/credentials.json`. Existing single-session credential files remain supported. Creating a named session upgrades the file to a named-session map while preserving the original credentials as `default`.
+Credentials are stored as UTF-8 JSON in `~/.config/cbrain/credentials.json`. If the file contains invalid JSON or cannot be decoded as UTF-8, run `cbrain logout` to remove it, then log in again. Existing single-session credential files remain supported. Creating a named session upgrades the file to a named-session map while preserving the original credentials as `default`.
 
 Log in interactively to the default session:
 
@@ -245,6 +247,14 @@ To run the hooks manually:
 
 ```bash
 pre-commit run --all-files
+```
+
+### Security Checks
+
+GitHub Actions use full commit SHA pins. When changing an action version, resolve the new release tag to a full SHA and update the version comment alongside it. The repository was checked with the Semgrep default and security-audit rulesets. To repeat that scan locally, run:
+
+```bash
+semgrep scan --config p/default --config p/security-audit --metrics=off .
 ```
 
 ### Tests

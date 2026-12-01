@@ -9,7 +9,7 @@ CI runs pre-commit (Ruff, formatting, hooks), unit tests, and capture tests on e
 <!-- Please replace the empty checkboxes [ ] below with checked ones [x] accordingly. -->
 
 - [ ] This pull request is on a [separate branch](https://docs.github.com/en/get-started/quickstart/github-flow) and not the main branch
-- [ ] I ran `pre-commit run --all-files` and/or `pytest` as appropriate (see [Tests](https://github.com/aces/cbrain-cli/blob/main/README.md#tests) in the README). A clean Ruff/pre-commit run is necessary but not sufficient—behavior still needs tests and review.
+- [ ] I ran `pre-commit run --all-files` and/or `pytest` as appropriate (see the Tests section in the repository README). A clean Ruff/pre-commit run is necessary but not sufficient—behavior still needs tests and review.
 - [ ] If CLI output changed intentionally, I updated `capture_tests/expected_captures.txt`
 - [ ] If command behavior changed, I checked normal, `--json`, and `--jsonl` output modes (or noted why not applicable)
 - [ ] Data-layer modules do not add direct `print()` calls for user-visible output
