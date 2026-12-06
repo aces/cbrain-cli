@@ -6,6 +6,8 @@ For the student-facing 3-month scope, use `summer-student-scope.md`. That docume
 
 ## Priority Model
 
+**Top priority:** Restore server-backed capture CI against the latest CBRAIN server. See item 27.
+
 - **Phase 1:** user-visible correctness bugs.
 - **Phase 2:** low-hanging guardrails that make future work safer.
 - **Phase 3:** output and UX consistency.
@@ -392,18 +394,15 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 
 ## 27. Define supported CBRAIN API compatibility
 
-**Status:** Partially completed in the documentation update after PR #50.
+**Status:** Restoring CI against the latest CBRAIN server is the top priority. The README documents the default branch of `aces/cbrain` as the compatibility target.
 
-**Remaining:** The tested compatibility target and representative response handling are documented and tested, but endpoint paths remain distributed across data modules.
+The capture workflow installs Ruby 2.7.2, while the current CBRAIN checkout requires Rails `~> 8.1.3`, which needs Ruby 3.2 or newer. Bundler fails before the server starts. [Failed capture run](https://github.com/aces/cbrain-cli/actions/runs/47685824563)
 
-**Problem:** README links to CBRAIN/API references, but it does not state which CBRAIN server or API version this CLI is tested against.
+- Check the latest CBRAIN default branch for its supported Ruby version and CI setup. Align the CLI capture workflow with that setup, including dependency installation and database seeding.
+- Run the full capture suite against that server. Investigate any API or output differences and update expectations only for intentional changes.
+- After capture CI is green, centralize endpoint paths where practical and add response-shape tests for any compatibility gaps discovered.
 
-**Do:**
-- Document the supported/tested CBRAIN API or server version. The current target is the default branch of `aces/cbrain` exercised by capture-test CI; no numbered API release is promised.
-- Centralize endpoint paths where practical.
-- Add tests for representative response shapes.
-
-**Verify:** README states the compatibility target.
+**Verify:** GitHub Actions boots and seeds the latest CBRAIN server and completes the full capture suite on `main`.
 
 ## 28. Document test strategy
 
