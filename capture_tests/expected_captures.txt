@@ -1440,24 +1440,24 @@ Stdout:
 [
   {
     "id": 43,
-    "user_id": 2,
-    "remote_resource_id": 1,
-    "status": "Suspended",
+    "created_at": "2222-22-22T33:33Z",
+    "current_item": 0,
     "handler_lock": null,
     "items": [
       2
     ],
-    "current_item": 0,
-    "num_successes": 0,
-    "num_failures": 0,
     "messages": [],
+    "num_failures": 0,
+    "num_successes": 0,
     "options": {},
-    "created_at": "2222-22-22T33:33Z",
-    "updated_at": "2222-22-22T33:33Z",
-    "start_at": null,
+    "remote_resource_id": 1,
     "repeat": "one_shot",
     "retry_count": null,
-    "retry_delay": null
+    "retry_delay": null,
+    "start_at": null,
+    "status": "Suspended",
+    "updated_at": "2222-22-22T33:33Z",
+    "user_id": 2
   }
 ]
 Stderr:
@@ -1470,7 +1470,7 @@ Stdout: 331 bytes
 Stderr: 0 bytes
 
 Stdout:
-{"id":43,"user_id":2,"remote_resource_id":1,"status":"Suspended","handler_lock":null,"items":[2],"current_item":0,"num_successes":0,"num_failures":0,"messages":[],"options":{},"created_at":"2222-22-22T33:33Z","updated_at":"2222-22-22T33:33Z","start_at":null,"repeat":"one_shot","retry_count":null,"retry_delay":null}
+{"id":43,"created_at":"2222-22-22T33:33Z","current_item":0,"handler_lock":null,"items":[2],"messages":[],"num_failures":0,"num_successes":0,"options":{},"remote_resource_id":1,"repeat":"one_shot","retry_count":null,"retry_delay":null,"start_at":null,"status":"Suspended","updated_at":"2222-22-22T33:33Z","user_id":2}
 Stderr:
 (No output)
 
