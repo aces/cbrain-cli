@@ -6,8 +6,6 @@ For the student-facing 3-month scope, use `summer-student-scope.md`. That docume
 
 ## Priority Model
 
-**Top priority:** Restore server-backed capture CI against the latest CBRAIN server. See item 27.
-
 - **Phase 1:** user-visible correctness bugs.
 - **Phase 2:** low-hanging guardrails that make future work safer.
 - **Phase 3:** output and UX consistency.
@@ -394,13 +392,11 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 
 ## 27. Define supported CBRAIN API compatibility
 
-**Status:** Restoring CI against the latest CBRAIN server is the top priority. The README documents the default branch of `aces/cbrain` as the compatibility target.
+**Status:** PR #63 restored capture CI against the default branch of `aces/cbrain`, the compatibility target documented in the README. The full server-backed capture suite passed on `main` at `0771e2c`. [Passing capture run](https://github.com/aces/cbrain-cli/actions/runs/47692645502)
 
-The capture workflow installs Ruby 2.7.2, while the current CBRAIN checkout requires Rails `~> 8.1.3`, which needs Ruby 3.2 or newer. Bundler fails before the server starts. [Failed capture run](https://github.com/aces/cbrain-cli/actions/runs/47685824563)
+The workflow now matches upstream CI's Ruby 4.0.2 and Python 3.12 setup, including Boutiques. The capture expectations reflect the upstream JSON field order for `background list`.
 
-- Check the latest CBRAIN default branch for its supported Ruby version and CI setup. Align the CLI capture workflow with that setup, including dependency installation and database seeding.
-- Run the full capture suite against that server. Investigate any API or output differences and update expectations only for intentional changes.
-- After capture CI is green, centralize endpoint paths where practical and add response-shape tests for any compatibility gaps discovered.
+**Remaining:** Centralize endpoint paths where practical and add response-shape tests as compatibility gaps are discovered.
 
 **Verify:** GitHub Actions boots and seeds the latest CBRAIN server and completes the full capture suite on `main`.
 
