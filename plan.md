@@ -294,7 +294,8 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 
 **Status:** Planned.
 
-- Start with the shared API client, credential and session helpers, and data-to-handler boundaries. Annotate parameters and return values, including optional values and legacy return shapes.
+- Start with parameter and return annotations on `CbrainClient` in `cbrain_cli/cli_utils.py`. Use Pyright in basic mode (`typeCheckingMode = "basic"`) targeting Python 3.7 (`pythonVersion = "3.7"`).
+- Next, annotate credential and session helpers and data-to-handler boundaries, including optional values and legacy return shapes.
 - Extend annotations to handlers, formatters, and shared test helpers as those modules are updated. Use shared types for stable response shapes where they make contracts clearer, and keep dynamic server payloads flexible.
 - Use annotation syntax supported by the project's minimum Python version. Start static checking on the annotated modules and broaden it incrementally once the initial checks pass.
 
