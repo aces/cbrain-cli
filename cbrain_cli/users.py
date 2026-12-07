@@ -1,6 +1,5 @@
 from cbrain_cli.cli_utils import (
     CbrainClient,
-    json_printer,
     output_json,
 )
 from cbrain_cli.config import cli_session_not_found
@@ -42,9 +41,7 @@ def whoami_user(args):
     missing = cli_session_not_found()
     if missing:
         msg = f"Session '{missing}' not found."
-        if getattr(args, "json", False):
-            json_printer({"error": msg, "logged_in": False})
-        else:
+        if not output_json(args, {"error": msg, "logged_in": False}):
             print(msg)
         return 1
 
@@ -52,9 +49,7 @@ def whoami_user(args):
 
     # Check if we have credentials first
     if not client.user_id or not client.base_url or not client.token:
-        if getattr(args, "json", False):
-            json_printer({"error": "Credential file is missing", "logged_in": False})
-        else:
+        if not output_json(args, {"error": "Credential file is missing", "logged_in": False}):
             print("Credential file is missing. Use 'cbrain login' to login first.")
         return 1
 
