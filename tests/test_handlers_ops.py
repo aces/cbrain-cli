@@ -96,13 +96,13 @@ TAG_HANDLER_CASES = [
 ]
 
 
-def test_handle_dataprovider_is_alive_prints_json(monkeypatch, capsys):
+def test_handle_dataprovider_is_alive_prints_status(monkeypatch, capsys):
     monkeypatch.setattr(
         "cbrain_cli.handlers.data_providers.is_alive",
-        lambda _: {"alive": True},
+        lambda _: {"is_alive": True},
     )
     handlers.handle_dataprovider_is_alive(make_args(id=1))
-    assert '"alive": true' in capsys.readouterr().out
+    assert capsys.readouterr().out == "Data provider 1 is alive.\n"
 
 
 def test_handle_dataprovider_is_alive_none_returns_1(monkeypatch):
@@ -110,13 +110,13 @@ def test_handle_dataprovider_is_alive_none_returns_1(monkeypatch):
     assert handlers.handle_dataprovider_is_alive(make_args(id=1)) == 1
 
 
-def test_handle_dataprovider_delete_unregistered_prints_json(monkeypatch, capsys):
+def test_handle_dataprovider_delete_unregistered_prints_message(monkeypatch, capsys):
     monkeypatch.setattr(
         "cbrain_cli.handlers.data_providers.delete_unregistered_files",
-        lambda _: {"deleted": 2},
+        lambda _: {"notice": "", "error": "No files selected, or that can be deleted."},
     )
     handlers.handle_dataprovider_delete_unregistered(make_args(id=1, yes=True))
-    assert '"deleted": 2' in capsys.readouterr().out
+    assert capsys.readouterr().out == "No files selected, or that can be deleted.\n"
 
 
 def test_handle_project_show_with_id(monkeypatch, capsys):

@@ -5,7 +5,7 @@ This module contains all the handler functions that process CLI commands
 and format their output appropriately.
 """
 
-from cbrain_cli.cli_utils import confirm_destructive, json_printer, output_json
+from cbrain_cli.cli_utils import confirm_destructive
 from cbrain_cli.data import (
     background_activities,
     data_providers,
@@ -113,9 +113,7 @@ def handle_dataprovider_is_alive(args):
     result = data_providers.is_alive(args)
     if result is None:
         return 1
-    if output_json(args, result):
-        return
-    json_printer(result)
+    data_providers_fmt.print_provider_is_alive(result, args)
 
 
 def handle_dataprovider_delete_unregistered(args):
@@ -125,9 +123,7 @@ def handle_dataprovider_delete_unregistered(args):
     result = data_providers.delete_unregistered_files(args)
     if result is None:
         return 1
-    if output_json(args, result):
-        return
-    json_printer(result)
+    data_providers_fmt.print_delete_unregistered_result(result, args)
 
 
 # Project command handlers

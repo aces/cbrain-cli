@@ -95,3 +95,47 @@ def print_providers_list(providers_data, args):
         ["id", "name", "type", "remote_host", "online"],
         ["ID", "Name", "Type", "Host", "Online"],
     )
+
+
+def print_provider_is_alive(result, args):
+    """
+    Print whether a data provider is alive.
+
+    Parameters
+    ----------
+    result : dict
+        Response from the server, e.g. {"is_alive": true}
+    args : argparse.Namespace
+        Command line arguments, including the id argument and the --json flag
+    """
+    if output_json(args, result):
+        return
+
+    status = "alive" if result.get("is_alive") else "not alive"
+    print(f"Data provider {getattr(args, 'id', None)} is {status}.")
+
+
+def print_delete_unregistered_result(result, args):
+    """
+    Print the result of deleting unregistered files from a data provider.
+
+    Parameters
+    ----------
+    result : dict
+        Response from the server (notice, error and background activity IDs)
+    args : argparse.Namespace
+        Command line arguments, including the --json flag
+    """
+    if output_json(args, result):
+        return
+
+    for message in (result.get("notice"), result.get("error")):
+        if message and message.strip():
+            print(message.strip())
+
+    for key in (
+        "background_activity_destroy_file_id",
+        "background_activity_destroy_unregistered_file_id",
+    ):
+        if result.get(key):
+            print(f"Background activity ID: {result[key]}")

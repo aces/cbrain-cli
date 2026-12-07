@@ -39,7 +39,7 @@ Supported data commands use `--json` for a JSON document or `--jsonl` for newlin
 Each `_fmt.py` file knows exactly how to display its specific type of data:
 
 * **`background_activities_fmt.py`**: Renders background job lists and individual activity details.
-* **`data_providers_fmt.py`**: Renders data provider lists and full provider detail views.
+* **`data_providers_fmt.py`**: Renders data provider lists, full provider detail views, `is-alive` status, and `delete-unregistered-files` results.
 * **`files_fmt.py`**: Renders file lists, file detail views, upload results, move/copy results, and delete confirmations.
 * **`projects_fmt.py`**: Renders project lists, the current active project, full project details, the "no project" state, and unswitch results.
 * **`remote_resources_fmt.py`**: Renders remote resource (bourreau) lists and individual resource details.
