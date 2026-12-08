@@ -18,7 +18,12 @@ Think of these Python modules as your direct bridge to CBRAIN's resources. They 
   * `cbrain data-provider list`
   * `cbrain data-provider show 15`
   * `cbrain data-provider is-alive 15`
-  * `cbrain data-provider delete-unregistered-files 15`
+  * `cbrain data-provider delete-unregistered-files 15 filename.txt`
+
+    This command takes exact basenames in the provider's current browse directory.
+    It checks a refreshed listing before submitting the request. The server does
+    not offer an unregistered-only delete, so avoid registering the same files
+    while deletion is being submitted. Use `--yes` for non-interactive confirmation.
 
 * **`files.py`**: Manages data uploads, caching, and transfers across CBRAIN (`cbrain file`).
   * `cbrain file list`

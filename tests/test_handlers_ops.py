@@ -1,7 +1,7 @@
 import pytest
 
 import cbrain_cli.handlers as handlers
-from tests.conftest import make_args
+from tests.conftest import make_args, parse_json_output
 
 SHOW_HANDLER_CASES = [
     (
@@ -115,8 +115,27 @@ def test_handle_dataprovider_delete_unregistered_prints_json(monkeypatch, capsys
         "cbrain_cli.handlers.data_providers.delete_unregistered_files",
         lambda _: {"deleted": 2},
     )
-    handlers.handle_dataprovider_delete_unregistered(make_args(id=1, yes=True))
+    assert (
+        handlers.handle_dataprovider_delete_unregistered(
+            make_args(id=1, basenames=["del1"], yes=True)
+        )
+        == 0
+    )
     assert '"deleted": 2' in capsys.readouterr().out
+
+
+def test_handle_dataprovider_delete_unregistered_reports_server_error(monkeypatch, capsys):
+    monkeypatch.setattr(
+        "cbrain_cli.handlers.data_providers.delete_unregistered_files",
+        lambda _: {"error": "No files selected"},
+    )
+    assert (
+        handlers.handle_dataprovider_delete_unregistered(
+            make_args(id=1, basenames=["del1"], yes=True, json=True)
+        )
+        == 1
+    )
+    assert parse_json_output(capsys) == {"error": "No files selected"}
 
 
 def test_handle_project_show_with_id(monkeypatch, capsys):

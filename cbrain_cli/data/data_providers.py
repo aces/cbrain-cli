@@ -70,12 +70,34 @@ def delete_unregistered_files(args):
     Parameters
     ----------
     args : argparse.Namespace
-        Command line arguments, including the id argument
+        Command line arguments, including the provider ID and file basenames
     """
     data_provider_id = getattr(args, "id", None)
     if not data_provider_id:
         raise CliValidationError("Data provider ID is required", field="id")
-    data, _ = CbrainClient.from_credentials().send(
-        "POST", f"/data_providers/{data_provider_id}/delete"
-    )
+    names = getattr(args, "basenames", None)
+    if not names or any(
+        not name.strip() or name in (".", "..") or "/" in name or "\\" in name for name in names
+    ):
+        raise CliValidationError(
+            "Specify one or more file basenames without paths", field="basenames"
+        )
+
+    # The server's delete endpoint also accepts registered files. Refuse any
+    # selection that the refreshed provider listing cannot identify as unregistered.
+    client = CbrainClient.from_credentials()
+    path = f"/data_providers/{data_provider_id}"
+    files = client.get(f"{path}/browse", params={"refresh": "1"})
+    if not isinstance(files, list):
+        raise CliApiError("Could not verify the provider's file listing")
+    entries = {item["name"]: item for item in files}
+    unavailable = [
+        name for name in names if name not in entries or entries[name].get("userfile_id")
+    ]
+    if unavailable:
+        raise CliValidationError(
+            f"Files are missing or registered: {', '.join(unavailable)}", field="basenames"
+        )
+
+    data, _ = client.send("POST", f"{path}/delete", payload={"basenames": names})
     return data
