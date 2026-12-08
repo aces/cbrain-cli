@@ -298,6 +298,9 @@ def build_parser():
         "id", type=int, help="Data provider ID"
     )
     data_provider_delete_unregistered_files_parser.add_argument(
+        "basenames", nargs="+", help="Exact names in the provider's current browse directory"
+    )
+    data_provider_delete_unregistered_files_parser.add_argument(
         "-y", "--yes", action="store_true", help="Skip confirmation prompt"
     )
     data_provider_delete_unregistered_files_parser.set_defaults(

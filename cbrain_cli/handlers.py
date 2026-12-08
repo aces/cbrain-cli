@@ -120,14 +120,15 @@ def handle_dataprovider_is_alive(args):
 
 def handle_dataprovider_delete_unregistered(args):
     """Remove unregistered files from a data provider and display the cleanup results."""
-    if not confirm_destructive(args, f"Delete unregistered files on data provider {args.id}?"):
+    names = ", ".join(args.basenames)
+    if not confirm_destructive(args, f"Delete {names} from data provider {args.id}?"):
         return 1
     result = data_providers.delete_unregistered_files(args)
     if result is None:
         return 1
-    if output_json(args, result):
-        return
-    json_printer(result)
+    if not output_json(args, result):
+        json_printer(result)
+    return 0 if result and not result.get("error") else 1
 
 
 # Project command handlers

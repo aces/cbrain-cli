@@ -1,6 +1,9 @@
+import json
+from unittest.mock import Mock
+
 import pytest
 
-from cbrain_cli.cli_utils import CliApiError, CliValidationError
+from cbrain_cli.cli_utils import CbrainClient, CliApiError, CliValidationError
 from cbrain_cli.data.data_providers import (
     delete_unregistered_files,
     is_alive,
@@ -62,7 +65,34 @@ def test_delete_unregistered_files_missing_id_raises():
         delete_unregistered_files(_args(id=None))
 
 
-def test_delete_unregistered_files_returns_data(mock_urlopen):
-    mock_urlopen({"removed": 3})
-    result = delete_unregistered_files(_args(id=1))
-    assert result["removed"] == 3
+def test_delete_unregistered_files_sends_basenames(monkeypatch, capture_urlopen):
+    browse = Mock(return_value=[{"name": "del1"}, {"name": "del2"}])
+    monkeypatch.setattr(CbrainClient, "get", browse)
+    configure, captured = capture_urlopen
+    response = {"num_unregistered": 2, "background_activity_destroy_unregistered_file_id": 41}
+    configure(response)
+
+    assert delete_unregistered_files(_args(id=1, basenames=["del1", "del2"])) == response
+    browse.assert_called_once_with("/data_providers/1/browse", params={"refresh": "1"})
+    assert captured["method"] == "POST"
+    assert captured["url"].endswith("/data_providers/1/delete")
+    assert json.loads(captured["data"]) == {"basenames": ["del1", "del2"]}
+
+
+@pytest.mark.parametrize("names", [[], ["../del1"], ["subdir\\del1"]])
+def test_delete_unregistered_files_rejects_invalid_basenames(monkeypatch, names):
+    client = Mock()
+    monkeypatch.setattr(CbrainClient, "from_credentials", client)
+    with pytest.raises(CliValidationError, match="file basenames"):
+        delete_unregistered_files(_args(id=1, basenames=names))
+    client.assert_not_called()
+
+
+@pytest.mark.parametrize("entry", [{"name": "other"}, {"name": "target", "userfile_id": 42}])
+def test_delete_unregistered_files_refuses_missing_or_registered_names(monkeypatch, entry):
+    client = Mock()
+    client.get.return_value = [entry]
+    monkeypatch.setattr(CbrainClient, "from_credentials", Mock(return_value=client))
+    with pytest.raises(CliValidationError, match="Files are missing or registered: target"):
+        delete_unregistered_files(_args(id=1, basenames=["target"]))
+    client.send.assert_not_called()
