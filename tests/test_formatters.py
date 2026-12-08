@@ -171,6 +171,55 @@ def test_print_provider_details_normal(capsys):
     assert "DATA PROVIDER DETAILS" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(("is_alive", "status"), [(True, "alive"), (False, "not alive")])
+def test_print_provider_is_alive_normal(is_alive, status, capsys):
+    from cbrain_cli.formatter import data_providers_fmt
+
+    data_providers_fmt.print_provider_is_alive({"is_alive": is_alive}, make_args(id=15))
+    assert capsys.readouterr().out == f"Data provider 15 is {status}.\n"
+
+
+def test_print_delete_unregistered_result_normal(capsys):
+    from cbrain_cli.formatter import data_providers_fmt
+
+    data_providers_fmt.print_delete_unregistered_result(
+        {
+            "notice": "Deleting 2 userfile(s) in background.\n"
+            "Deleting 3 unregistered file(s) in background.\n",
+            "error": None,
+            "num_erased": 2,
+            "num_unregistered": 3,
+            "background_activity_destroy_file_id": 41,
+            "background_activity_destroy_unregistered_file_id": 42,
+        },
+        make_args(id=15),
+    )
+    assert capsys.readouterr().out.splitlines() == [
+        "Deleting 2 userfile(s) in background.",
+        "Deleting 3 unregistered file(s) in background.",
+        "Background activity ID: 41",
+        "Background activity ID: 42",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("formatter", "data"),
+    [
+        ("print_provider_is_alive", {"is_alive": True}),
+        (
+            "print_delete_unregistered_result",
+            {"notice": "", "error": "No files selected, or that can be deleted.", "num_erased": 0},
+        ),
+    ],
+)
+@pytest.mark.parametrize("mode", ["json", "jsonl"])
+def test_data_provider_operation_machine_output(formatter, data, mode, capsys):
+    from cbrain_cli.formatter import data_providers_fmt
+
+    getattr(data_providers_fmt, formatter)(data, make_args(id=15, **{mode: True}))
+    assert parse_json_output(capsys) == data
+
+
 def test_print_tool_configs_list_empty(capsys):
     tool_configs_fmt.print_tool_configs_list([], make_args())
     assert "No tool configurations found." in capsys.readouterr().out
