@@ -36,6 +36,13 @@ def test_whoami_missing_credentials_json(capsys):
     assert parse_json_output(capsys)["logged_in"] is False
 
 
+def test_whoami_missing_credentials_jsonl(capsys):
+    assert whoami_user(make_args(jsonl=True)) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 1
+    assert json.loads(lines[0]) == {"error": "Credential file is missing", "logged_in": False}
+
+
 def test_whoami_missing_credentials_plain(capsys):
     assert whoami_user(make_args()) == 1
     assert "Credential file is missing" in capsys.readouterr().out
@@ -49,6 +56,18 @@ def test_whoami_unknown_session_name(monkeypatch, creds_file, capsys):
     monkeypatch.setattr("cbrain_cli.cli_utils.session_specified", True)
     assert whoami_user(make_args()) == 1
     assert "Session 'ghost' not found" in capsys.readouterr().out
+
+
+def test_whoami_unknown_session_name_jsonl(monkeypatch, creds_file, capsys):
+    creds_file.write_text(
+        json.dumps({"default": {"api_token": "tok", "cbrain_url": URL, "user_id": 1}})
+    )
+    monkeypatch.setattr("cbrain_cli.cli_utils.session_name", "ghost")
+    monkeypatch.setattr("cbrain_cli.cli_utils.session_specified", True)
+    assert whoami_user(make_args(jsonl=True)) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 1
+    assert json.loads(lines[0]) == {"error": "Session 'ghost' not found.", "logged_in": False}
 
 
 def test_whoami_json_output(monkeypatch, capsys):
