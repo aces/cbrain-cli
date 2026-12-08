@@ -11,7 +11,8 @@ capture_dir = Path(__file__).resolve().parent
 
 with TemporaryDirectory() as home:
     env = dict(os.environ, HOME=home)
-    subprocess.run(["bash", str(capture_dir / "switch_session"), "norm"], env=env, check=True)
+    # The transcript logs out the ordinary seeded sessions before this check.
+    subprocess.run(["bash", str(capture_dir / "switch_session"), "normdel"], env=env, check=True)
     result = subprocess.run(
         [
             sys.executable,
