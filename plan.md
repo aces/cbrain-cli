@@ -14,6 +14,8 @@ For the student-facing 3-month scope, use `summer-student-scope.md`. That docume
 
 ## Progress
 
+- PR #69 enabled Python CodeQL on pull requests targeting `main`, pushes to `main`, and a weekly schedule. The first scan on `main` (`d4192f3`) completed successfully and found no alerts. [CodeQL run](https://github.com/aces/cbrain-cli/actions/runs/48831571001)
+
 - Phase 1 items 1-7 completed in PR #45. PR #52 handles servers that ignore pagination for item 3. PR #53 handles undecodable credentials for item 4.
 - PR #54 pinned GitHub Actions to full commit SHAs and restricted the shared HTTP client, including redirects, to HTTP and HTTPS.
 - Phase 2 item 8 completed in PR #45.
