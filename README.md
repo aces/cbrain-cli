@@ -80,7 +80,7 @@ The unit suite separately checks request construction and representative respons
 
 ## CLI Usage
 
-The main command is called `cbrain`. As is typical for such clients, it works / with a set of subcommands and options.
+The main command is called `cbrain`. As is typical for such clients, it works with a set of subcommands and options.
 
 ### Basic Usage
 
