@@ -191,19 +191,38 @@ class CliResponseError(Exception):
     pass
 
 
-def is_authenticated():
+def is_authenticated(args=None):
     """
     Check if the user is authenticated.
     """
     missing = cli_session_not_found()
     if missing:
-        print(f"Session '{missing}' not found.")
+        report_error(args, f"Session '{missing}' not found.")
         return False
     client = CbrainClient.from_credentials()
     if not client.token or not client.base_url or not client.user_id:
-        print("Not logged in. Use 'cbrain login' to login first.")
+        report_error(args, "Not logged in. Use 'cbrain login' to login first.")
         return False
     return True
+
+
+def report_error(args, message, text_lines=None):
+    """
+    Report an error as ``{"error": message}`` with --json/--jsonl, otherwise as text.
+
+    Parameters
+    ----------
+    args : argparse.Namespace or None
+        Parsed CLI arguments; their json/jsonl flags select the output format.
+    message : str
+        The error message used in JSON output.
+    text_lines : list of str, optional
+        Lines printed in text mode. Defaults to ``[message]``.
+    """
+    if output_json(args, {"error": message}):
+        return
+    for line in text_lines or [message]:
+        print(line)
 
 
 def get_status_code_description(status_code):
@@ -235,6 +254,35 @@ def get_status_code_description(status_code):
         return f"Server error ({status_code})"
     else:
         return f"HTTP error ({status_code})"
+
+
+def url_error_message(error, server_url=None):
+    """
+    Describe a URLError (timeout, refused connection, other).
+
+    Returns
+    -------
+    tuple of (str, list of str)
+        The error message for JSON output, and the lines printed in text mode.
+    """
+    if isinstance(error.reason, socket.timeout):
+        message = (
+            f"Request timed out after {DEFAULT_TIMEOUT}s. "
+            "Check your connection or set CBRAIN_TIMEOUT env var."
+        )
+        return message, [f"Error: {message}"]
+    if "Connection refused" in str(error):
+        url = server_url or CbrainClient.from_credentials().base_url
+        if url:
+            message = f"Cannot connect to CBRAIN server at {url}"
+        else:
+            message = "Cannot connect to CBRAIN server."
+        return message, [
+            f"Error: {message}",
+            "Please check if the CBRAIN server is running and accessible.",
+        ]
+    message = f"Connection failed: {error.reason}"
+    return message, [message]
 
 
 def handle_connection_error(error, server_url=None):
@@ -325,20 +373,9 @@ def handle_connection_error(error, server_url=None):
         else:
             print(f"{status_description}: {error.reason}")
     elif isinstance(error, urllib.error.URLError):
-        if isinstance(error.reason, socket.timeout):
-            print(
-                f"Error: Request timed out after {DEFAULT_TIMEOUT}s. "
-                "Check your connection or set CBRAIN_TIMEOUT env var."
-            )
-        elif "Connection refused" in str(error):
-            url = server_url or CbrainClient.from_credentials().base_url
-            if url:
-                print(f"Error: Cannot connect to CBRAIN server at {url}")
-            else:
-                print("Error: Cannot connect to CBRAIN server.")
-            print("Please check if the CBRAIN server is running and accessible.")
-        else:
-            print(f"Connection failed: {error.reason}")
+        _, text_lines = url_error_message(error, server_url)
+        for line in text_lines:
+            print(line)
     else:
         print(f"Connection error: {str(error)}")
 
@@ -355,6 +392,7 @@ def handle_errors(func):
 
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
+        cli_args = args[0] if args else None
         try:
             return func(*args, **kwargs)
         except json.JSONDecodeError:
@@ -372,8 +410,12 @@ def handle_errors(func):
             else:
                 print(f"Error: {e}")
             return 1
-        except (urllib.error.HTTPError, urllib.error.URLError) as e:
+        except urllib.error.HTTPError as e:
             handle_connection_error(e)
+            return 1
+        except urllib.error.URLError as e:
+            message, text_lines = url_error_message(e)
+            report_error(cli_args, message, text_lines)
             return 1
         except socket.timeout as e:
             handle_connection_error(urllib.error.URLError(e))

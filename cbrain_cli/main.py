@@ -13,6 +13,7 @@ from cbrain_cli.cli_utils import (
     handle_errors,
     is_authenticated,
     pagination,
+    report_error,
     set_debug,
     version_info,
 )
@@ -621,7 +622,7 @@ def main(argv=None):
         try:
             pagination(args, {})
         except CliValidationError as e:
-            print(f"Error: {e}")
+            report_error(args, str(e), [f"Error: {e}"])
             return 1
 
     # Handle session commands (no authentication needed for login, logout, version, and whoami).
@@ -642,7 +643,7 @@ def main(argv=None):
         return args.func(args)
 
     # All other commands require authentication.
-    if not is_authenticated():
+    if not is_authenticated(args):
         return 1
 
     # Handle authenticated commands.
