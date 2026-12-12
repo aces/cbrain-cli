@@ -197,3 +197,54 @@ def test_handle_errors_unexpected_exception(capsys):
 
     assert handle_errors(boom)(MagicMock()) == 1
     assert "unexpected" in capsys.readouterr().out
+
+
+def _parse_stdout(out, flag):
+    """Parse stdout as one JSON document (--json) or exactly one JSONL record (--jsonl)."""
+    if flag == "--jsonl":
+        lines = out.splitlines()
+        assert len(lines) == 1, out
+        return json.loads(lines[0])
+    return json.loads(out)
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_missing_credentials_error_is_structured(monkeypatch, capsys, flag):
+    result = run_main(monkeypatch, ["cbrain", flag, "task", "list"])
+    assert result == 1
+    assert _parse_stdout(capsys.readouterr().out, flag) == {
+        "error": "Not logged in. Use 'cbrain login' to login first."
+    }
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_invalid_pagination_error_is_structured(monkeypatch, capsys, flag):
+    result = run_main(monkeypatch, ["cbrain", flag, "task", "list", "--per-page", "2"])
+    assert result == 1
+    assert _parse_stdout(capsys.readouterr().out, flag) == {
+        "error": "per-page must be between 5 and 1000 (--per-page)"
+    }
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_unreachable_server_error_is_structured(monkeypatch, capsys, fake_credentials, flag):
+    refused = URLError(ConnectionRefusedError(111, "Connection refused"))
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(side_effect=refused))
+    result = run_main(monkeypatch, ["cbrain", flag, "project", "list"])
+    assert result == 1
+    assert _parse_stdout(capsys.readouterr().out, flag) == {
+        "error": f"Cannot connect to CBRAIN server at {URL}"
+    }
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_unknown_session_error_is_structured(monkeypatch, creds_file, capsys, flag):
+    creds_file.write_text(
+        json.dumps({"default": {"api_token": "tok", "cbrain_url": URL, "user_id": 1}})
+    )
+    # Patch first so monkeypatch restores the globals that main() sets.
+    monkeypatch.setattr("cbrain_cli.cli_utils.session_name", "ghost")
+    monkeypatch.setattr("cbrain_cli.cli_utils.session_specified", True)
+    result = run_main(monkeypatch, ["cbrain", flag, "--session", "ghost", "task", "list"])
+    assert result == 1
+    assert _parse_stdout(capsys.readouterr().out, flag) == {"error": "Session 'ghost' not found."}
