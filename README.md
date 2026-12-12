@@ -36,9 +36,10 @@ This CLI tool uses pure Python with no external library dependencies, making ins
    cd cbrain-cli
    ```
 
-2. Run directly:
+2. Make the script executable and run it:
    ```bash
-   ./cbrain --help # Make the cbrain script executable by `chmod +x cbrain`
+   chmod +x cbrain
+   ./cbrain --help
    ```
 
 ### Option 2: Virtual Environment
@@ -54,7 +55,7 @@ pip install -e .
 
 ### Initial Setup
 
-After installation, you need to login to your CBRAIN instance:
+After installation, you need to log in to your CBRAIN instance:
 
 ```bash
 cbrain login
@@ -79,8 +80,7 @@ The unit suite separately checks request construction and representative respons
 
 ## CLI Usage
 
-The main command is called "cbrain" and as is typical for such clients, works
-with a set of subcommand and options.
+The main command is called `cbrain`. As is typical for such clients, it works / with a set of subcommands and options.
 
 ### Basic Usage
 
@@ -149,7 +149,7 @@ Project selection is stored independently for each named session. The repository
 ## Command Examples
 
 <p align="center">
-<img src="https://github.com/user-attachments/assets/ae3fe36d-a83d-4cbf-a245-c9242c60c9ff" alt="List, Total and Get GIF" width="500" height="300">
+<img src="https://github.com/user-attachments/assets/ae3fe36d-a83d-4cbf-a245-c9242c60c9ff" alt="Show commands GIF" width="500" height="300">
 </p>
 
 > <details><summary> Used cmds in the above GIF</summary>
@@ -157,7 +157,7 @@ Project selection is stored independently for each named session. The repository
 > - `./cbrain project switch 2`
 > - `./cbrain project show`
 > - `./cbrain tool show 2`
->  - `./cbrain dataprovider show 4`
+> - `./cbrain dataprovider show 4`
 > - `./cbrain file show 4`
 > - `./cbrain background show 15`
 > - `./cbrain remote-resource show 2`
@@ -167,7 +167,7 @@ Project selection is stored independently for each named session. The repository
 > </details>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/21ebd917-e84b-4616-bcfa-6c2802220efe" alt="List, Total and Get GIF" width="500" height="300">
+    <img src="https://github.com/user-attachments/assets/21ebd917-e84b-4616-bcfa-6c2802220efe" alt="List commands GIF" width="500" height="300">
 </p>
 
 > <details><summary> Used cmds in the above GIF</summary>
@@ -175,7 +175,7 @@ Project selection is stored independently for each named session. The repository
 > - `./cbrain file list`
 > - `./cbrain project list`
 > - `./cbrain background list`
->  - `./cbrain dataprovider list`
+> - `./cbrain dataprovider list`
 > - `./cbrain remote-resource list`
 > - `./cbrain tag list`
 > - `./cbrain task list`
