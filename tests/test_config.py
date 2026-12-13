@@ -30,6 +30,12 @@ def test_load_credentials_corrupt_json(creds_file):
     assert load_credentials() is None
 
 
+@pytest.mark.parametrize("value", [["default"], "default", 1, True, None])
+def test_load_credentials_requires_object(creds_file, value):
+    creds_file.write_text(json.dumps(value), encoding="utf-8")
+    assert load_credentials() is None
+
+
 def test_load_credentials_undecodable_file(creds_file):
     creds_file.write_bytes('{"username": "José"}'.encode("latin-1"))  # not valid UTF-8
     assert load_credentials() is None
