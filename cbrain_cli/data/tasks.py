@@ -1,3 +1,4 @@
+from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import (
     CbrainClient,
     CliValidationError,
@@ -58,7 +59,7 @@ def list_tasks(args):
         )
 
     params = pagination(args, params)
-    return CbrainClient.from_credentials().get("/tasks", params=params)
+    return CbrainClient.from_credentials().get(endpoints.TASKS, params=params)
 
 
 def show_task(args):
@@ -78,7 +79,7 @@ def show_task(args):
     task_id = getattr(args, "task", None)
     if not task_id:
         raise CliValidationError("Task ID is required", field="task")
-    return CbrainClient.from_credentials().get(f"/tasks/{task_id}")
+    return CbrainClient.from_credentials().get(endpoints.task(task_id))
 
 
 def operation_task(args):
@@ -117,5 +118,7 @@ def operation_task(args):
     if getattr(args, "nozip", False):
         payload["nozip"] = True
 
-    data, _ = CbrainClient.from_credentials().send("POST", "/tasks/operation", payload=payload)
+    data, _ = CbrainClient.from_credentials().send(
+        "POST", endpoints.TASKS_OPERATION, payload=payload
+    )
     return data

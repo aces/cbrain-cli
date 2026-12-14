@@ -1,3 +1,4 @@
+from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import (
     CbrainClient,
     CliValidationError,
@@ -33,7 +34,7 @@ def list_tags(args):
         List of tag dictionaries
     """
     params = pagination(args, {})
-    return CbrainClient.from_credentials().get("/tags", params=params)
+    return CbrainClient.from_credentials().get(endpoints.TAGS, params=params)
 
 
 def show_tag(args):
@@ -54,7 +55,7 @@ def show_tag(args):
     tag_id = getattr(args, "id", None)
     if not tag_id:
         raise CliValidationError("Tag ID is required", field="id")
-    return CbrainClient.from_credentials().get(f"/tags/{tag_id}")
+    return CbrainClient.from_credentials().get(endpoints.tag(tag_id))
 
 
 def create_tag(args):
@@ -73,7 +74,7 @@ def create_tag(args):
     """
     # Get tag details from command line arguments
     payload = _tag_payload(args)
-    data, status = CbrainClient.from_credentials().send("POST", "/tags", payload=payload)
+    data, status = CbrainClient.from_credentials().send("POST", endpoints.TAGS, payload=payload)
     success = status in (200, 201, 204)
     return data, success, None, status
 
@@ -97,7 +98,9 @@ def update_tag(args):
     if not tag_id:
         raise CliValidationError("Tag ID is required", field="tag_id")
     payload = _tag_payload(args)
-    data, status = CbrainClient.from_credentials().send("PUT", f"/tags/{tag_id}", payload=payload)
+    data, status = CbrainClient.from_credentials().send(
+        "PUT", endpoints.tag(tag_id), payload=payload
+    )
     success = status in (200, 201, 204)
     return data, success, None, status
 
@@ -120,6 +123,6 @@ def delete_tag(args):
     tag_id = getattr(args, "tag_id", None)
     if not tag_id:
         raise CliValidationError("Tag ID is required", field="tag_id")
-    _, status = CbrainClient.from_credentials().send("DELETE", f"/tags/{tag_id}")
+    _, status = CbrainClient.from_credentials().send("DELETE", endpoints.tag(tag_id))
     success = status in (200, 201, 204)
     return success, None, status
