@@ -3,7 +3,6 @@ import functools
 import importlib.metadata
 import json
 import re
-import socket
 import sys
 import urllib.error
 import urllib.parse
@@ -265,7 +264,7 @@ def url_error_message(error, server_url=None):
     tuple of (str, list of str)
         The error message for JSON output, and the lines printed in text mode.
     """
-    if isinstance(error.reason, socket.timeout):
+    if isinstance(error.reason, TimeoutError):
         message = (
             f"Request timed out after {DEFAULT_TIMEOUT}s. "
             "Check your connection or set CBRAIN_TIMEOUT env var."
@@ -417,7 +416,7 @@ def handle_errors(func):
             message, text_lines = url_error_message(e)
             report_error(cli_args, message, text_lines)
             return 1
-        except socket.timeout as e:
+        except TimeoutError as e:
             handle_connection_error(urllib.error.URLError(e))
             return 1
         except Exception as e:
@@ -607,7 +606,7 @@ def dynamic_table_print(
 
     # Compute base widths for non-wrapped columns; headers included
     base_widths = []
-    for column, header in zip(columns, headers):
+    for column, header in zip(columns, headers, strict=False):
         max_data_width = max(len(str(item.get(column, ""))) for item in data)
         width = max(max_data_width, len(str(header)))
         # Apply per-column maximums if provided
@@ -636,7 +635,7 @@ def dynamic_table_print(
     # Print header and matching separator
     header_parts = []
     separator_parts = []
-    for header, width in zip(headers, column_widths):
+    for header, width in zip(headers, column_widths, strict=False):
         header_parts.append(f"{str(header):<{width}}")
         separator_parts.append("-" * width)
 
@@ -647,7 +646,7 @@ def dynamic_table_print(
     for item in data:
         wrapped_cells = []
         max_lines = 1
-        for col, width in zip(columns, column_widths):
+        for col, width in zip(columns, column_widths, strict=False):
             raw_value = str(item.get(col, ""))
             if col in wrap_columns and width > 0:
                 # Preserve explicit newlines by wrapping each paragraph separately.
@@ -681,7 +680,9 @@ def dynamic_table_print(
         # Emit lines for the tallest wrapped cell (capped by visible_lines).
         for line_idx in range(visible_lines):
             row_parts = []
-            for (col, width), cell_lines in zip(zip(columns, column_widths), wrapped_cells):
+            for (col, width), cell_lines in zip(
+                zip(columns, column_widths, strict=False), wrapped_cells, strict=False
+            ):
                 text = cell_lines[line_idx] if line_idx < len(cell_lines) else ""
                 truncated_here = False
 

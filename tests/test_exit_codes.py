@@ -1,6 +1,5 @@
 import io
 import json
-import socket
 from unittest.mock import MagicMock
 from urllib.error import HTTPError, URLError
 
@@ -155,12 +154,12 @@ def test_handle_connection_error_html_body(capsys):
 
 
 def test_handle_connection_error_timeout(capsys):
-    handle_connection_error(URLError(socket.timeout("timed out")))
+    handle_connection_error(URLError(TimeoutError("timed out")))
     assert "timed out" in capsys.readouterr().out
 
 
 def test_handle_errors_bare_read_timeout(capsys):
-    result = handle_errors(MagicMock(side_effect=socket.timeout("timed out")))()
+    result = handle_errors(MagicMock(side_effect=TimeoutError("timed out")))()
     assert result == 1
     assert "timed out" in capsys.readouterr().out
 
