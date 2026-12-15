@@ -112,11 +112,14 @@ def test_move_file_returns_tuple(mock_urlopen):
 
 
 def test_upload_file_success(monkeypatch, tmp_path):
-    upload_path = tmp_path / "sample.bin"
+    folder = tmp_path / "study files"
+    folder.mkdir()
+    upload_path = folder / "scan 東京.bin"
     upload_path.write_bytes(b"payload")
     captured = {}
 
     def fake_urlopen(request, **kwargs):
+        captured["body"] = request.data
         captured["content_type"] = request.headers.get("Content-type", "")
         from unittest.mock import MagicMock
 
@@ -131,5 +134,6 @@ def test_upload_file_success(monkeypatch, tmp_path):
         _args(file_path=str(upload_path), data_provider=1, group_id=2),
     )
     assert result[0]["id"] == 99
-    assert result[2] == "sample.bin"
+    assert result[2] == upload_path.name
+    assert 'filename="scan 東京.bin"'.encode() in captured["body"]
     assert "multipart/form-data" in captured["content_type"]
