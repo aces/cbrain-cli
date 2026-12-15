@@ -543,3 +543,9 @@ Keep regression tests for `GET /background_activities`, `GET /background_activit
 - Never update `expected_captures.txt` solely to make CI pass—inspect and explain every behavior change first.
 
 **Verify:** Most cross-layer CLI regressions fail in the lightweight integration suite within seconds, while the live capture suite remains a focused compatibility signal against a seeded CBRAIN server.
+
+## 31. Consider adopting uv for project management
+
+**Optional future work.** We already use uv to generate `requirements-dev.txt` and run the local Python matrix. Evaluate whether `uv.lock`, `uv sync` and `uv run` would simplify development and CI. Assess switching from setuptools to `uv_build` separately.
+
+Before adopting either change, verify pip and editable installs, the `cbrain` entry point, cross-platform CI, Dependabot updates and dependency graph visibility. Keep the CLI free of third-party runtime dependencies.
