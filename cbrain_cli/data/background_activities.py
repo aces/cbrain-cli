@@ -1,3 +1,4 @@
+from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import CbrainClient, CliValidationError
 
 
@@ -15,7 +16,7 @@ def list_background_activities(args):
     list or None
         List of background activity dictionaries if successful, None if error
     """
-    return CbrainClient.from_credentials().get("/background_activities")
+    return CbrainClient.from_credentials().get(endpoints.BACKGROUND_ACTIVITIES)
 
 
 def show_background_activity(args):
@@ -36,4 +37,4 @@ def show_background_activity(args):
     activity_id = getattr(args, "id", None)
     if not activity_id:
         raise CliValidationError("Background activity ID is required", field="id")
-    return CbrainClient.from_credentials().get(f"/background_activities/{activity_id}")
+    return CbrainClient.from_credentials().get(endpoints.background_activity(activity_id))

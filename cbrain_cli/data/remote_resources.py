@@ -1,3 +1,4 @@
+from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import CbrainClient, CliValidationError
 
 
@@ -15,7 +16,7 @@ def list_remote_resources(args):
     list
         List of remote resource dictionaries
     """
-    return CbrainClient.from_credentials().get("/bourreaux")
+    return CbrainClient.from_credentials().get(endpoints.BOURREAUX)
 
 
 def show_remote_resource(args):
@@ -35,4 +36,4 @@ def show_remote_resource(args):
     resource_id = getattr(args, "remote_resource", None)
     if not resource_id:
         raise CliValidationError("Remote resource ID is required", field="remote_resource")
-    return CbrainClient.from_credentials().get(f"/bourreaux/{resource_id}")
+    return CbrainClient.from_credentials().get(endpoints.bourreau(resource_id))

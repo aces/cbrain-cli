@@ -1,6 +1,7 @@
 import mimetypes
 import os
 
+from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import (
     CbrainClient,
     CliValidationError,
@@ -26,7 +27,7 @@ def show_file(args):
     file_id = getattr(args, "file", None)
     if not file_id:
         raise CliValidationError("File ID is required", field="file")
-    return CbrainClient.from_credentials().get(f"/userfiles/{file_id}")
+    return CbrainClient.from_credentials().get(endpoints.userfile(file_id))
 
 
 def upload_file(args):
@@ -79,7 +80,7 @@ def upload_file(args):
 
     body = body_text.encode("utf-8") + file_content + f"\r\n--{boundary}--\r\n".encode()
     response_data, status = CbrainClient.from_credentials().post_multipart(
-        "/userfiles", body, f"multipart/form-data; boundary={boundary}"
+        endpoints.USERFILES, body, f"multipart/form-data; boundary={boundary}"
     )
     return response_data, status, file_name, file_size, args.data_provider
 
@@ -101,7 +102,7 @@ def _change_provider(args, operation):
         operation: "",
     }
     return CbrainClient.from_credentials().send(
-        "POST", "/userfiles/change_provider", payload=payload
+        "POST", endpoints.USERFILES_CHANGE_PROVIDER, payload=payload
     )
 
 
@@ -166,7 +167,7 @@ def list_files(args):
             params[key] = str(val)
 
     params = pagination(args, params)
-    return CbrainClient.from_credentials().get("/userfiles", params=params)
+    return CbrainClient.from_credentials().get(endpoints.USERFILES, params=params)
 
 
 def delete_file(args):
@@ -188,7 +189,7 @@ def delete_file(args):
         raise CliValidationError("File ID is required", field="file_id")
     data, _ = CbrainClient.from_credentials().send(
         "DELETE",
-        "/userfiles/delete_files",
+        endpoints.USERFILES_DELETE_FILES,
         payload={"file_ids": [str(file_id)]},
     )
     return data

@@ -1,3 +1,4 @@
+from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import (
     CbrainClient,
     CliValidationError,
@@ -16,7 +17,7 @@ def list_tool_configs(args):
         configuration details.
     """
     params = pagination(args, {})
-    return CbrainClient.from_credentials().get("/tool_configs", params=params)
+    return CbrainClient.from_credentials().get(endpoints.TOOL_CONFIGS, params=params)
 
 
 def show_tool_config(args):
@@ -31,7 +32,7 @@ def show_tool_config(args):
     config_id = getattr(args, "id", None)
     if not config_id:
         raise CliValidationError("Tool configuration ID is required", field="id")
-    return CbrainClient.from_credentials().get(f"/tool_configs/{config_id}")
+    return CbrainClient.from_credentials().get(endpoints.tool_config(config_id))
 
 
 def tool_config_boutiques_descriptor(args):
@@ -46,4 +47,6 @@ def tool_config_boutiques_descriptor(args):
     config_id = getattr(args, "id", None)
     if not config_id:
         raise CliValidationError("Tool configuration ID is required", field="id")
-    return CbrainClient.from_credentials().get(f"/tool_configs/{config_id}/boutiques_descriptor")
+    return CbrainClient.from_credentials().get(
+        endpoints.tool_config_boutiques_descriptor(config_id)
+    )

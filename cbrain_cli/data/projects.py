@@ -1,3 +1,4 @@
+from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import (
     CbrainClient,
     CliApiError,
@@ -47,7 +48,7 @@ def switch_project(args):
     if group_id == "all":
         group_data = {"id": "all", "name": "all"}
     else:
-        group_data = client.get(f"/groups/{group_id}")
+        group_data = client.get(endpoints.group(group_id))
 
     if load_credentials() is not None:
         update_active_credentials(
@@ -84,7 +85,7 @@ def unswitch_project(args):
         previous_group_name = active.get("current_group_name")
 
     if previous_group_id:
-        CbrainClient.from_credentials().send("POST", "/groups/switch")
+        CbrainClient.from_credentials().send("POST", endpoints.GROUPS_SWITCH)
 
     if credentials is not None:
         update_active_credentials(remove_keys=["current_group_id", "current_group_name"])
@@ -117,7 +118,7 @@ def show_project(args):
     if project_id:
         # Show specific project by ID
         try:
-            return CbrainClient.from_credentials().get(f"/groups/{project_id}")
+            return CbrainClient.from_credentials().get(endpoints.group(project_id))
         except CliApiError as e:
             if e.status == 404:
                 raise CliApiError(f"Project with ID {project_id} not found") from None
@@ -140,7 +141,7 @@ def show_project(args):
         }
 
     try:
-        return CbrainClient.from_credentials().get(f"/groups/{current_group_id}")
+        return CbrainClient.from_credentials().get(endpoints.group(current_group_id))
     except CliApiError as e:
         if e.status == 404:
             update_active_credentials(remove_keys=["current_group_id", "current_group_name"])
@@ -162,4 +163,4 @@ def list_projects(args):
     list
         List of project dictionaries
     """
-    return CbrainClient.from_credentials().get("/groups")
+    return CbrainClient.from_credentials().get(endpoints.GROUPS)
