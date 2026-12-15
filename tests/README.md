@@ -44,7 +44,7 @@ More options are available via `pytest --help`.
 
 ### Testing multiple Python versions
 
-CI runs the full suite on Ubuntu with Python 3.11–3.15 and on Windows and macOS with Python 3.11 and 3.15. Server-backed captures run on Ubuntu.
+CI runs the full suite on Ubuntu with Python 3.11–3.15 and on Windows with Python 3.11 and 3.15. On macOS, Python 3.11 runs on Intel (`macos-26-intel`) and Python 3.15 runs on Apple Silicon (`macos-latest`). Server-backed captures run on Ubuntu.
 
 For additional Linux coverage, CI installs the package in Rocky Linux 9 and Alpine Linux containers with Python 3.12. Both run `tests/test_installed_cli.py::test_installed_cli` from the same suite. It runs the installed command outside the checkout with a temporary home, checks help output, and verifies JSON and JSONL errors and exit codes when credentials are missing.
 

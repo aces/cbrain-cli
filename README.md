@@ -217,7 +217,7 @@ Development continues as part of [**a GSoC (Google Summer of Code) 2026** projec
 
 ### Developer Setup
 
-Use Python 3.11 or newer. CI runs the full unit suite on Ubuntu (Python 3.11 through 3.15), Windows and macOS (3.11 and 3.15). Rocky Linux and Alpine Linux run installed CLI smoke tests. Server-backed capture tests run on Ubuntu with Python 3.12. See the [local test matrix instructions](tests/README.md#testing-multiple-python-versions) to run the same unit-test versions during development.
+Use Python 3.11 or newer. CI runs the full unit suite on Ubuntu (Python 3.11 through 3.15), Windows (3.11 and 3.15) and macOS (3.11 on Intel and 3.15 on Apple Silicon). Rocky Linux and Alpine Linux run installed CLI smoke tests. Server-backed capture tests run on Ubuntu with Python 3.12. See the [local test matrix instructions](tests/README.md#testing-multiple-python-versions) to run the same unit-test versions during development.
 
 Install the CLI in editable mode with the development tools:
 
@@ -296,6 +296,8 @@ semgrep scan --config p/default --config p/security-audit --metrics=off .
 ```
 
 ### Automated checks
+
+Unit tests, Linux smoke tests, pre-commit and server-backed captures run on pull requests and pushes to `main` or tags. Open a draft PR for early feedback on a feature branch. Pushing to that branch updates the PR checks without starting a second set of runs.
 
 [Pre-commit](.pre-commit-config.yaml) checks Markdown links, whitespace, YAML and Python linting and formatting. Run `pre-commit run markdown-link-check --all-files` to check links locally. [CodeQL](.github/workflows/codeql.yaml) scans Python on pushes to `main`, pull requests targeting `main` and a weekly schedule. [Dependabot](.github/dependabot.yml) checks pinned GitHub Actions and Python dependencies weekly.
 
