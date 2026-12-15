@@ -224,7 +224,7 @@ Install the CLI in editable mode with the development tools:
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-pip install -e ".[dev]"
+pip install -c requirements-dev.txt -e ".[dev]"
 ```
 
 This project is a pure Python CLI. There is no separate compile or build step for normal development; installing in editable mode is enough to run the local `cbrain` command.
@@ -232,8 +232,20 @@ This project is a pure Python CLI. There is no separate compile or build step fo
 The `dev` extra installs the local review tools used by this repository:
 
 - `ruff` for linting and formatting;
-- `pytest` for focused unit tests;
+- `pytest` and `pytest-cov` for tests and coverage;
 - `pre-commit` for local hook checks.
+
+### Updating development dependencies
+
+Edit the `dev` extra in [pyproject.toml](pyproject.toml). The [development lockfile](requirements-dev.txt) pins direct and transitive packages for CI and local development. It includes a Windows-only dependency. A regular `pip install .` still installs no third-party runtime dependencies.
+
+Regenerate the lockfile with `uv` after changing the extra:
+
+```bash
+uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 -o requirements-dev.txt
+```
+
+Add `--upgrade` to refresh all pins, or `--upgrade-package pytest` to refresh one package. Review the diff and run the tests before committing. The existing `pip install -e ".[dev]"` command also works if you want to test without the lockfile.
 
 ### Linting And Formatting
 

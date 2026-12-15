@@ -17,5 +17,5 @@ jobs:
 
       - name: Run pre-commit
         run: |
-          pip install pre-commit
+          python -m pip install -c requirements-dev.txt pre-commit
           pre-commit run --config .pre-commit-config.yaml --all-files
