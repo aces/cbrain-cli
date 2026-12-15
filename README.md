@@ -2,7 +2,7 @@
 
 Command-line access to a CBRAIN service.
 
-This repository contains a UNIX command-line interface (CLI) for [CBRAIN](https://github.com/aces/cbrain), a web-based neuroinformatics platform designed for collaborative brain imaging research. CBRAIN provides researchers with distributed computational resources, data management capabilities, and a framework for running neuroscience analysis pipelines across multiple high-performance computing environments.
+This repository contains a command-line interface (CLI) for [CBRAIN](https://github.com/aces/cbrain), a web-based neuroinformatics platform designed for collaborative brain imaging research. CBRAIN provides researchers with distributed computational resources, data management capabilities, and a framework for running neuroscience analysis pipelines across multiple high-performance computing environments.
 
 > The runtime uses only the Python standard library; no third-party runtime dependencies are required.
 
@@ -26,9 +26,21 @@ There are two main ways to access CBRAIN:
 
 ## Installation
 
-This CLI tool uses pure Python with no external library dependencies, making installation straightforward.
+Use Python 3.11 or newer. The CLI has no third-party runtime dependencies.
 
-### Option 1: Direct Usage
+### Windows (PowerShell)
+
+From the cloned repository, install the CLI in a virtual environment:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\cbrain.exe --help
+```
+
+Use `.\.venv\Scripts\cbrain.exe` in place of `cbrain` in the examples below, or activate the environment with `.\.venv\Scripts\Activate.ps1` first. Quote paths that contain spaces.
+
+### Linux and macOS (direct usage)
 
 1. Clone this repository:
    ```bash
@@ -42,14 +54,14 @@ This CLI tool uses pure Python with no external library dependencies, making ins
    ./cbrain --help
    ```
 
-### Option 2: Virtual Environment
+### Linux and macOS (virtual environment)
 
 For isolated usage:
 
 ```bash
 # Create and activate virtual environment
 python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+source venv/bin/activate
 pip install -e .
 ```
 
@@ -115,6 +127,8 @@ cbrain [options] <MODEL> <ACTION> [id_or_args]
 - `remote-resource` - Remote resource operations
 
 ### Sessions
+
+On Windows, the CLI stores credentials in `%USERPROFILE%\.config\cbrain\credentials.json`. The file inherits Windows folder permissions. Keep the folder private to your account.
 
 Credentials are stored as UTF-8 JSON in `~/.config/cbrain/credentials.json`. If the file contains invalid JSON or cannot be decoded as UTF-8, run `cbrain logout` to remove it, then log in again. Existing single-session credential files remain supported. Creating a named session upgrades the file to a named-session map while preserving the original credentials as `default`.
 
@@ -193,7 +207,7 @@ Development continues as part of [**a GSoC (Google Summer of Code) 2026** projec
 
 ### Developer Setup
 
-Use Python 3.11 or newer. CI runs the unit suite on Python 3.11 through 3.15 and the server-backed capture suite on Python 3.12. See the [local test matrix instructions](tests/README.md#testing-multiple-python-versions) to run the same unit-test versions during development.
+Use Python 3.11 or newer. CI runs the unit suite on Linux (Python 3.11 through 3.15), Windows and macOS (3.11 and 3.15) and the server-backed capture suite on Python 3.12. See the [local test matrix instructions](tests/README.md#testing-multiple-python-versions) to run the same unit-test versions during development.
 
 Install the CLI in editable mode with the development tools:
 

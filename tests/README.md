@@ -9,7 +9,7 @@ live-server end-to-end output checks, see
 [capture_tests/README.md](../capture_tests/README.md). Those capture tests
 expect a seeded CBRAIN test instance. The [capture workflow](../.github/workflows/capture_tests.yaml) shows how CI provisions and seeds it.
 
-The planned testing strategy adds a middle layer of subprocess-level CLI tests
+The installed CLI smoke tests cover help and missing credentials. The planned testing strategy adds a middle layer of subprocess-level CLI tests
 using an isolated `HOME` and a lightweight fake HTTP server. Those tests should
 cover behavior that crosses parser, dispatch, credential persistence, HTTP,
 stdout/stderr, and exit-code boundaries without paying the setup cost of the
@@ -44,7 +44,9 @@ More options are available via `pytest --help`.
 
 ### Testing multiple Python versions
 
-To reproduce the GitHub Actions unit-test matrix locally with `uv`, run this from the repository root:
+CI tests Linux on Python 3.11–3.15 and Windows and macOS on 3.11 and 3.15. Each job runs the installed command with a temporary home. Server-backed captures run on Linux.
+
+To reproduce the Linux matrix locally with `uv`, run this from the repository root:
 
 ```bash
 for version in 3.11 3.12 3.13 3.14 3.15; do
