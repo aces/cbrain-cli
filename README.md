@@ -26,7 +26,7 @@ There are two main ways to access CBRAIN:
 
 ## Installation
 
-Use Python 3.11 or newer. The CLI has no third-party runtime dependencies.
+The CLI supports Linux, macOS and Windows with Python 3.11 or newer. It has no third-party runtime dependencies.
 
 ### Windows (PowerShell)
 
@@ -207,7 +207,7 @@ Development continues as part of [**a GSoC (Google Summer of Code) 2026** projec
 
 ### Developer Setup
 
-Use Python 3.11 or newer. CI runs the unit suite on Linux (Python 3.11 through 3.15), Windows and macOS (3.11 and 3.15) and the server-backed capture suite on Python 3.12. See the [local test matrix instructions](tests/README.md#testing-multiple-python-versions) to run the same unit-test versions during development.
+Use Python 3.11 or newer. CI runs the full unit suite on Ubuntu (Python 3.11 through 3.15), Windows and macOS (3.11 and 3.15). Rocky Linux and Alpine Linux run installed CLI smoke tests. Server-backed capture tests run on Ubuntu with Python 3.12. See the [local test matrix instructions](tests/README.md#testing-multiple-python-versions) to run the same unit-test versions during development.
 
 Install the CLI in editable mode with the development tools:
 
