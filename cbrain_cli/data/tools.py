@@ -1,3 +1,4 @@
+from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import (
     CbrainClient,
     CliApiError,
@@ -11,7 +12,7 @@ def list_tools(args):
     Get paginated list of tools from CBRAIN.
     """
     params = pagination(args, {})
-    return CbrainClient.from_credentials().get("/tools", params=params)
+    return CbrainClient.from_credentials().get(endpoints.TOOLS, params=params)
 
 
 def show_tool(args):
@@ -31,7 +32,7 @@ def show_tool(args):
     seen_ids = set()
     while True:
         tools_page = CbrainClient.from_credentials().get(
-            "/tools",
+            endpoints.TOOLS,
             params={"page": str(page), "per_page": str(per_page)},
         )
         if not tools_page or not isinstance(tools_page, list):

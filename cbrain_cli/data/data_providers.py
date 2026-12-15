@@ -1,3 +1,4 @@
+from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import (
     CbrainClient,
     CliApiError,
@@ -24,7 +25,7 @@ def show_data_provider(args):
     data_provider_id = getattr(args, "id", None)
     if data_provider_id is None:
         raise CliValidationError("Data provider ID is required", field="id")
-    data = CbrainClient.from_credentials().get(f"/data_providers/{data_provider_id}")
+    data = CbrainClient.from_credentials().get(endpoints.data_provider(data_provider_id))
     if data.get("error"):
         raise CliApiError(data.get("error"))
     return data
@@ -45,7 +46,7 @@ def list_data_providers(args):
         List of data provider dictionaries
     """
     params = pagination(args, {})
-    return CbrainClient.from_credentials().get("/data_providers", params=params)
+    return CbrainClient.from_credentials().get(endpoints.DATA_PROVIDERS, params=params)
 
 
 def is_alive(args):
@@ -60,7 +61,7 @@ def is_alive(args):
     data_provider_id = getattr(args, "id", None)
     if not data_provider_id:
         raise CliValidationError("Data provider ID is required", field="id")
-    return CbrainClient.from_credentials().get(f"/data_providers/{data_provider_id}/is_alive")
+    return CbrainClient.from_credentials().get(endpoints.data_provider_is_alive(data_provider_id))
 
 
 def delete_unregistered_files(args):
@@ -86,7 +87,7 @@ def delete_unregistered_files(args):
     # The server's delete endpoint also accepts registered files. Refuse any
     # selection that the refreshed provider listing cannot identify as unregistered.
     client = CbrainClient.from_credentials()
-    path = f"/data_providers/{data_provider_id}"
+    path = endpoints.data_provider(data_provider_id)
     files = client.get(f"{path}/browse", params={"refresh": "1"})
     if not isinstance(files, list):
         raise CliApiError("Could not verify the provider's file listing")
