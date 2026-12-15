@@ -52,7 +52,7 @@ To reproduce the Ubuntu Python matrix locally with `uv`, run this from the repos
 
 ```bash
 for version in 3.11 3.12 3.13 3.14 3.15; do
-    uv run --no-project --isolated --python "$version" --with-editable ".[dev]" \
+    uv run --no-project --isolated --python "$version" --with-requirements requirements-dev.txt --with-editable ".[dev]" \
         python -m pytest --cov=cbrain_cli --cov-report=term-missing || exit 1
 done
 ```

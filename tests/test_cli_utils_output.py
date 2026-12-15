@@ -1,5 +1,5 @@
-import configparser
 import json
+import tomllib
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -15,10 +15,9 @@ from cbrain_cli.cli_utils import (
 )
 
 
-def _setup_cfg_version():
-    cfg = configparser.ConfigParser()
-    cfg.read(Path(__file__).resolve().parents[1] / "setup.cfg")
-    return cfg["metadata"]["version"]
+def _pyproject_version():
+    with (Path(__file__).resolve().parents[1] / "pyproject.toml").open("rb") as metadata:
+        return tomllib.load(metadata)["project"]["version"]
 
 
 def test_jsonl_printer_list(capsys):
@@ -69,7 +68,7 @@ def test_version_info(capsys):
     try:
         expected = importlib.metadata.version("cbrain-cli")
     except importlib.metadata.PackageNotFoundError:
-        expected = _setup_cfg_version()
+        expected = _pyproject_version()
     assert version_info(MagicMock(json=False, jsonl=False)) == 0
     assert f"cbrain cli client version {expected}" in capsys.readouterr().out
 
@@ -80,7 +79,7 @@ def test_version_info_prefers_package_metadata(monkeypatch, capsys):
     assert "cbrain cli client version 9.9.9-installed" in capsys.readouterr().out
 
 
-def test_version_info_falls_back_to_setup_cfg(monkeypatch, capsys):
+def test_version_info_falls_back_to_pyproject(monkeypatch, capsys):
     import importlib.metadata
 
     def boom(_name):
@@ -88,7 +87,7 @@ def test_version_info_falls_back_to_setup_cfg(monkeypatch, capsys):
 
     monkeypatch.setattr(importlib.metadata, "version", boom)
     assert version_info(MagicMock(json=False, jsonl=False)) == 0
-    assert f"cbrain cli client version {_setup_cfg_version()}" in capsys.readouterr().out
+    assert f"cbrain cli client version {_pyproject_version()}" in capsys.readouterr().out
 
 
 def test_version_info_json(capsys):

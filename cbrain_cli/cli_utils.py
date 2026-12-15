@@ -1,9 +1,9 @@
-import configparser
 import functools
 import importlib.metadata
 import json
 import re
 import sys
+import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -430,7 +430,7 @@ def version_info(args):
     """
     Display the CLI version information.
 
-    Prefer installed package metadata; fall back to setup.cfg when running
+    Prefer installed package metadata; fall back to pyproject.toml when running
     from a source tree without install.
 
     Parameters
@@ -446,9 +446,8 @@ def version_info(args):
     try:
         cbrain_cli_version = importlib.metadata.version("cbrain-cli")
     except importlib.metadata.PackageNotFoundError:
-        cfg = configparser.ConfigParser()
-        cfg.read(Path(__file__).resolve().parents[1] / "setup.cfg")
-        cbrain_cli_version = cfg["metadata"]["version"]
+        with (Path(__file__).resolve().parents[1] / "pyproject.toml").open("rb") as metadata:
+            cbrain_cli_version = tomllib.load(metadata)["project"]["version"]
 
     if output_json(args, {"version": cbrain_cli_version}):
         return 0
