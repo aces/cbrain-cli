@@ -50,17 +50,18 @@ def test_windows_profile_credentials(monkeypatch):
         assert json.loads(path.read_text(encoding="utf-8")) == {"username": "test"}
         script = """
         $ErrorActionPreference = 'Stop'
-        $acl = Get-Acl -LiteralPath $env:TEST_CREDENTIAL_PATH
+        $acl = [System.IO.File]::GetAccessControl($env:TEST_CREDENTIAL_PATH)
+        $read = [System.Security.AccessControl.FileSystemRights]::ReadData
         $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
         # Everyone, Authenticated Users and built-in Users
         foreach ($rule in $rules) {
             if ($rule.IdentityReference.Value -in 'S-1-1-0','S-1-5-11','S-1-5-32-545' -and
                 $rule.AccessControlType -eq 'Allow' -and
-                ($rule.FileSystemRights -band [System.Security.AccessControl.FileSystemRights]::ReadData)) {
+                ($rule.FileSystemRights -band $read)) {
                 throw 'Credential file grants broad read access'
             }
         }
-        """  # noqa: E501
+        """
         subprocess.run(
             ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
             env=dict(os.environ, TEST_CREDENTIAL_PATH=str(path)),
