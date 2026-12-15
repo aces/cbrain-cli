@@ -16,6 +16,11 @@ For the student-facing 3-month scope, use `summer-student-scope.md`. That docume
 
 ## Progress
 
+- PRs #67, #70 and #73 added named-file provider deletion with a seeded regression check, structured errors for common CLI failures and validation of the credentials JSON object.
+- PRs #74 and #76 moved shared data-module paths into `cbrain_cli/endpoints.py`. Session and user paths, the project-switch query and provider browse/delete suffixes remain local to their callers.
+- PRs #75, #78 and #79 established Python 3.11 as the minimum, the full Ubuntu 3.11–3.15 matrix, Windows and macOS tests on 3.11 and 3.15, and Rocky Linux 9 and Alpine smoke tests on 3.12.
+- PR #57 enabled weekly Dependabot checks for GitHub Actions and Python dependencies.
+
 - PR #69 enabled Python CodeQL on pull requests targeting `main`, pushes to `main`, and a weekly schedule. The first scan on `main` (`d4192f3`) completed successfully and found no alerts. [CodeQL run](https://github.com/aces/cbrain-cli/actions/runs/48831571001)
 
 - Phase 1 items 1-7 completed in PR #45. PR #52 handles servers that ignore pagination for item 3. PR #53 handles undecodable credentials for item 4.
@@ -32,7 +37,7 @@ For the student-facing 3-month scope, use `summer-student-scope.md`. That docume
 - Phase 5 items 28 and 29 completed through the main documentation update after PR #50 and the focused package/test documentation in PR #40.
 - Multi-session login, selection, listing, logout, and backward-compatible credential loading completed in PR #34.
 
-Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should continue to evolve whenever compatibility, testing, or internal boundaries change.
+Open work includes the Phase 4 type annotation follow-up and Phase 5 items 27 and 30. Phase 5 documentation should continue to evolve whenever compatibility, testing, or internal boundaries change.
 
 # Phase 1: Correctness Fixes
 
@@ -216,7 +221,7 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 
 **Problem:** Several commands ignore global output flags or always print JSON/plain text.
 
-**Known examples:** `version`, `tool-config boutiques-descriptor`, `dataprovider is-alive`, `dataprovider delete-unregistered-files`, `project switch all`, file operations, and tag operations.
+**Known examples:** `version`, `tool-config boutiques-descriptor`, `data-provider is-alive`, `data-provider delete-unregistered-files`, `project switch all`, file operations, and tag operations.
 
 **Do:**
 - Create a command/output matrix.
@@ -231,7 +236,7 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 
 **Problem:** Not-implemented paths print prose and return inconsistently.
 
-**Known example:** `project switch all`. `project unswitch` and `task operation` are implemented; the remaining layering issue in `task operation` is tracked under items 19 and 21.
+**Current behavior** — `project switch all`, `project unswitch` and `task operation` are implemented. Selecting `all` updates session state without fetching a nonexistent `/groups/all` resource.
 
 **Do:**
 - Decide whether each command should exist.
@@ -464,7 +469,7 @@ At CLI commit `4050af5`, **Verify** marks 29 operations already called, includin
 
 - [ ] `GET /tool_configs` — Verify `tool-config list` returns the expected versions across pages.
 - [ ] `GET /tool_configs/{id}` — Verify `tool-config show` handles optional fields and unavailable configurations.
-- [ ] `GET /tools` — Verify `tool list` and name lookup find matching tools beyond the first page.
+- [ ] `GET /tools` — Verify pagination in `tool list` and confirm `tool show` finds a tool by ID beyond the first page.
 
 #### Files — `tests/test_files.py`
 
@@ -515,6 +520,7 @@ Keep regression tests for `GET /background_activities`, `GET /background_activit
 - Add a short architecture section:
   - `main.py`: parser and dispatch.
   - `handlers.py`: orchestration and exit codes.
+  - `endpoints.py`: shared API paths and path builders.
   - `data/`: API calls and domain data.
   - `formatter/`: user-facing output.
   - `cli_utils.py`: `CbrainClient`, shared helpers, and errors.
@@ -524,7 +530,7 @@ Keep regression tests for `GET /background_activities`, `GET /background_activit
 
 ## 30. Add a lightweight CLI integration-test layer
 
-**Status:** Planned. The existing unit and live-server capture layers remain valuable; this item adds a faster middle layer rather than replacing either one.
+**Status** — The installed CLI smoke test covers help and missing credentials in an isolated home. The fake HTTP server and authenticated subprocess workflows below are still planned.
 
 **Problem:** Unit tests are fast and precise but can miss defects spanning parsing, dispatch, persisted credentials, HTTP requests, and exit behavior. The live capture suite catches those defects, but provisioning MariaDB and a seeded CBRAIN Rails server makes it comparatively slow and its large golden-output diff can obscure the relevant failure.
 

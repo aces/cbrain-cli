@@ -90,6 +90,8 @@ The CLI does not currently claim compatibility with a numbered CBRAIN API releas
 
 The unit suite separately checks request construction and representative response handling without requiring a live server.
 
+Complete CBRAIN v8 support is a priority. The [v8 checklist](plan.md#complete-cbrain-v8-api-coverage) tracks all 46 operations in the draft specification, including the tests needed to verify existing requests and add missing commands. A passing capture run covers only the workflows it exercises.
+
 ## CLI Usage
 
 The main command is called `cbrain`. As is typical for such clients, it works with a set of subcommands and options.
@@ -107,6 +109,14 @@ cbrain [options] <MODEL> <ACTION> [id_or_args]
 
 - `--json` or `-j`: JSON format output
 - `--jsonl` or `-jl`: JSON Lines format (one JSON object per line)
+
+For scripts, check the exit code before processing the result. Missing credentials, unknown sessions, invalid pagination and refused connections return a nonzero exit code and write an error object to stdout in JSON and JSONL modes. For example, without credentials, `cbrain --jsonl task list` prints:
+
+```json
+{"error":"Not logged in. Use 'cbrain login' to login first."}
+```
+
+Some failures, including HTTP errors, can still produce plain text. Do not assume every error includes a JSON object or an HTTP status field.
 
 ## Available Commands
 
@@ -273,12 +283,19 @@ GitHub Actions use full commit SHA pins. When changing an action version, resolv
 semgrep scan --config p/default --config p/security-audit --metrics=off .
 ```
 
+### Automated checks
+
+[Pre-commit](.pre-commit-config.yaml) checks Markdown links, whitespace, YAML and Python linting and formatting. Run `pre-commit run markdown-link-check --all-files` to check links locally. [CodeQL](.github/workflows/codeql.yaml) scans Python on pushes to `main`, pull requests targeting `main` and a weekly schedule. [Dependabot](.github/dependabot.yml) checks pinned GitHub Actions and Python dependencies weekly.
+
 ### Tests
 
-The repository currently uses two complementary test layers:
+The repository runs these checks:
 
 - **Unit tests** cover parsing, validation, request construction, `CbrainClient`, handler contracts, formatters, exit codes, and regressions that do not require a live CBRAIN server.
+- **Installed CLI smoke tests** run the console command outside the checkout with a temporary home and check help, structured errors and exit codes.
 - **Capture tests** cover end-to-end command behavior and terminal output against a seeded CBRAIN test server. They run commands from `capture_tests/cbrain_cli_commands` and compare the output with `capture_tests/expected_captures.txt`.
+
+CI also verifies that the seeded server queues deletion of one unregistered file. See the [capture instructions](capture_tests/README.md) before running this destructive test.
 
 The planned testing model has three layers:
 
@@ -304,6 +321,7 @@ The CLI follows these internal boundaries:
 
 - `cbrain_cli/main.py` builds the parser, validates global concerns, and dispatches commands.
 - `cbrain_cli/handlers.py` orchestrates data calls and formatting and defines command exit behavior.
+- `cbrain_cli/endpoints.py` defines shared API paths and builds resource paths from IDs.
 - `cbrain_cli/data/` validates command-specific input and returns domain data; data modules must not print user-visible output.
 - `cbrain_cli/formatter/` owns human-readable and machine-readable presentation.
 - `cbrain_cli/cli_utils.py` contains `CbrainClient`, shared exceptions, error handling, pagination, and output helpers.

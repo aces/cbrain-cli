@@ -20,7 +20,7 @@ fixtures used across the suite.
 
 ## Running the tests
 
-From the repository root (with the `dev` extra installed):
+From the repository root, activate the environment with the `dev` extra installed. Make sure `cbrain` on `PATH` comes from that environment. Then run:
 
 ```bash
 pytest
@@ -105,6 +105,8 @@ Fixtures:
 
 ### Infrastructure
 
+- `test_endpoints.py` — exact paths for shared resource collections, IDs and actions
+- `test_installed_cli.py` — installed command discovery on `PATH`, help, JSON and JSONL errors, exit codes and a Windows-only check for broad read grants on a temporary credentials file
 - `test_cbrain_client.py` — URL normalization, allowed schemes and redirects, timeouts, GET/POST/DELETE, query params, multipart, HTTP errors
 - `test_cli_utils_output.py` — tables, JSONL, `version_info`, `confirm_destructive`
 - `test_config.py` — UTF-8 credential load/save, permissions, corrupt JSON, undecodable files

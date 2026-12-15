@@ -2,13 +2,19 @@
 
 This directory is the core engine connecting our command-line tools to **CBRAIN**—a powerful web-enabled platform built to manage large, distributed research datasets and mediate high-performance computing (HPC) tasks.
 
-Whenever the CLI needs to talk to CBRAIN's architecture (specifically the **BrainPortal** API), it happens right here.
+These modules handle resource requests. Session and current-user requests live in `../sessions.py` and `../users.py`.
 
 ## How It Is Used 🛠️
 
 Think of these Python modules as your direct bridge to CBRAIN's resources. They handle BrainPortal API interactions — reads and writes — plus client-side validation. If a user command needs the CBRAIN API, these modules do the heavy lifting.
 
-### The Modules at a Glance (with Example Commands!):
+### API paths
+
+Reuse [endpoints.py](../endpoints.py) for collection paths and resource IDs. For example, `endpoints.data_provider(provider_id)` builds the provider path. The caller adds the `/browse` and `/delete` suffixes. Project switching with an ID still builds `/groups/switch?id=…` inline.
+
+Check exact path strings in [test_endpoints.py](../../tests/test_endpoints.py) and verify HTTP methods, parameters, payloads and response handling in the resource tests.
+
+### Modules and example commands
 
 * **`background_activities.py`**: Tracks backend jobs in progress (`cbrain background`).
   * `cbrain background list`
