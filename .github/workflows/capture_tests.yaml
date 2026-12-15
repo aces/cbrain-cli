@@ -19,7 +19,11 @@
 ###############################################################
 
 name: capture_tests
-on:   [ push, pull_request ]
+on:
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
 jobs:
   run-tests:
     name: CBRAIN CLI client tests
