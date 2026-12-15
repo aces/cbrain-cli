@@ -44,9 +44,11 @@ More options are available via `pytest --help`.
 
 ### Testing multiple Python versions
 
-CI tests Linux on Python 3.11–3.15 and Windows and macOS on 3.11 and 3.15. Each job runs the installed command with a temporary home. Server-backed captures run on Linux.
+CI runs the full suite on Ubuntu with Python 3.11–3.15 and on Windows and macOS with Python 3.11 and 3.15. Server-backed captures run on Ubuntu.
 
-To reproduce the Linux matrix locally with `uv`, run this from the repository root:
+For additional Linux coverage, CI installs the package in Rocky Linux 9 and Alpine Linux containers with Python 3.12. Both run `tests/test_installed_cli.py::test_installed_cli` from the same suite. It runs the installed command outside the checkout with a temporary home, checks help output, and verifies JSON and JSONL errors and exit codes when credentials are missing.
+
+To reproduce the Ubuntu Python matrix locally with `uv`, run this from the repository root:
 
 ```bash
 for version in 3.11 3.12 3.13 3.14 3.15; do
