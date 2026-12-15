@@ -10,7 +10,8 @@ This directory is the heart of the `cbrain` command — parse input, check the s
 | --- | --- |
 | `main.py` | Build the parser, gate auth, dispatch |
 | `sessions.py` / `config.py` | Login, logout, credential file |
-| `handlers.py` | Call data, then formatter; set exit codes |
+| `handlers.py` | Call data and formatters and set exit codes |
+| [`endpoints.py`](endpoints.py) | Shared relative paths and ID-based path builders |
 | [`data/`](data/README.md) | BrainPortal API calls (no printing) |
 | [`formatter/`](formatter/README.md) | Tables, summaries, `--json`, `--jsonl` |
 | `cli_utils.py` | `CbrainClient`, errors, pagination, output helpers |
@@ -34,7 +35,7 @@ flowchart TD
     F --> OUT["terminal"]
 ```
 
-Use `CbrainClient` for new API calls. `from_credentials()` loads credentials at command time. The client accepts only HTTP and HTTPS URLs, including redirect destinations.
+Define shared paths in `endpoints.py`. Keep query parameters and request bodies in the calling module. Session and user requests still define their paths in `sessions.py` and `users.py`. Use `CbrainClient` for new API calls. `from_credentials()` loads credentials at command time. The client accepts only HTTP and HTTPS URLs, including redirect destinations.
 
 ## Golden Rules ✨
 

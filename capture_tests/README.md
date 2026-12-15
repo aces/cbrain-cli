@@ -13,20 +13,35 @@ This layer intentionally provides a strong but slower signal: CI provisions Mari
 
 The [GitHub Actions capture workflow](../.github/workflows/capture_tests.yaml) provisions a seeded CBRAIN test server, runs the capture suite, and uploads the diff artifact when present. The actions are pinned by commit SHA. The CBRAIN server checkout follows the current default branch of `aces/cbrain`, so a passing run is also the repository's live-server compatibility signal.
 
+## Seeded provider deletion
+
+After the transcript passes, CI runs [check_provider_deletion.py](check_provider_deletion.py) separately. It uses a temporary home and the dedicated `normdel` session to request deletion of `del1` from provider 15 with `--yes`. The check requires a successful exit, a JSON count of one unregistered file, an unregistered-file deletion activity ID, and no error or registered-file deletion activity ID. It verifies queueing only.
+
+**This changes server data.** Run it only against a disposable, freshly seeded test instance. A temporary home isolates local credentials but does not protect server files. Restore the seed before repeating the check.
+
 ## Running Locally
 
 Local capture tests require:
 
 - a CBRAIN test server on `localhost:3000`;
 - the expected test database seeds, including the API and Bourreau test data;
-- a disposable CBRAIN CLI credential file for that test server.
+- a disposable home directory for the test credentials.
 
-From the repository root, run:
+From the repository root, run the transcript with a temporary home:
 
 ```bash
 cd capture_tests
-bash run_and_diff_captures
+(
+  set -e
+  test_home=$(mktemp -d)
+  trap 'rm -rf -- "$test_home"' EXIT
+  export HOME="$test_home"
+  mkdir -p "$HOME/.config/cbrain"
+  bash run_and_diff_captures
+)
 ```
+
+After a successful transcript, run `python check_provider_deletion.py` from the same directory only if the server meets the conditions above.
 
 If output changed intentionally, review the generated diff carefully before updating `expected_captures.txt`. Do not update the fixture merely to make CI green.
 

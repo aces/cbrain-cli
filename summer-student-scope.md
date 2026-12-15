@@ -6,7 +6,7 @@ The goal is not to rewrite the CLI. The goal is to fix the highest-impact correc
 
 ## Current Progress
 
-Current repository status after PRs #51 and #40:
+The original summer milestones are complete. The following summary describes that work.
 
 - Phase 1 correctness work is complete.
 - The planned Phase 2 guardrails are complete.
@@ -61,7 +61,7 @@ Recommended target:
 
 Document the architecture boundaries, test workflow, Ruff workflow, supported/tested CBRAIN API version if known, and remaining follow-up work.
 
-**Result:** The summer-scope documentation target was completed after PR #50. In the broader backlog, `plan.md` item 27 remains partially complete because API endpoint paths are still distributed across data modules. The compatibility statement deliberately names the tested server branch rather than promising an unsupported numbered API version.
+**Result:** The summer-scope documentation target was completed after PR #50. PRs #74 and #76 subsequently centralized most data-module paths. Item 27 now tracks verification and implementation of the v8 API. The compatibility statement deliberately names the tested server branch rather than promising an unsupported numbered API version.
 
 ## Out Of Scope
 
@@ -159,4 +159,4 @@ The summer project is successful if:
 - one command family demonstrates the new architecture pattern;
 - documentation explains what was done and what remains.
 
-All summer-project definition-of-done criteria above are now met. The selected Phase 3 work is complete. The broader backlog still tracks endpoint-path consolidation in `plan.md` item 27 and lightweight CLI integration tests in item 30.
+All summer-project definition-of-done criteria above are now met. The selected Phase 3 work is complete. The [current backlog](plan.md) prioritizes v8 coverage (item 27) and tracks the planned fake-server integration tests (item 30). These are follow-up projects outside the original summer scope.
