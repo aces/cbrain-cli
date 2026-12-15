@@ -6,6 +6,8 @@ For the student-facing 3-month scope, use `summer-student-scope.md`. That docume
 
 ## Priority Model
 
+**Top priority — [complete CBRAIN v8 API coverage](#complete-cbrain-v8-api-coverage).** Start now alongside correctness fixes. Verify existing commands before adding missing operations. Track this work under item 27.
+
 - **Phase 1:** user-visible correctness bugs.
 - **Phase 2:** low-hanging guardrails that make future work safer.
 - **Phase 3:** output and UX consistency.
@@ -398,9 +400,97 @@ Open work remains in Phase 5 items 27 and 30. Phase 5 documentation should conti
 
 The workflow now matches upstream CI's Ruby 4.0.2 and Python 3.12 setup, including Boutiques. The capture expectations reflect the upstream JSON field order for `background list`.
 
-**Remaining:** Centralize endpoint paths where practical and add response-shape tests as compatibility gaps are discovered.
+**Remaining work** includes the v8 checklist below. Keep endpoint paths in `cbrain_cli/endpoints.py` and test response shapes as part of each change.
 
 **Verify:** GitHub Actions boots and seeds the latest CBRAIN server and completes the full capture suite on `main`.
+
+### Complete CBRAIN v8 API coverage
+
+Target all 46 HTTP method and path pairs in the [CBRAIN 8.0.0 OpenAPI document](https://github.com/aces/cbrain/blob/7dccda702d6ad6c6c27d061df752ebc75cde382c/BrainPortal/public/swagger/cbrain-8.0.0-openapi.yaml) from [server PR #1722](https://github.com/aces/cbrain/pull/1722). Reconcile this list with the final spec when it lands. Compare the checklist against the versioned spec in CI to flag new, changed or removed operations.
+
+At CLI commit `4050af5`, **Verify** marks 29 operations already called, including internal requests. **Add** marks 17 missing method and path pairs. Proposed command names are provisional. Check a box only after confirming the CLI behavior against v8 and linking the passing tests. An open box does not mean no tests exist.
+
+1. Resolve differences with the server maintainers first, especially upload fields, task operations and copy/move parameters. A passing capture against the default server branch alone does not establish v8 coverage.
+2. Prioritize file transfers and task submission, then provider registration, project management and user administration.
+3. For each row, test the method, path, parameters, body, response and an error case in the named test module. Check CLI text, JSON, JSONL and exit codes where applicable. Keep binary downloads separate from diagnostic output.
+4. Exercise the workflows on a seeded v8 server, record the server revision, and use disposable data for mutations. Test cancellation and permission failures before destructive actions. Update command documentation with each implementation.
+
+#### Remote resources — `tests/test_remote_resources.py`
+
+- [ ] `GET /bourreaux` — Verify `remote-resource list` returns accessible resources and handles an empty list.
+- [ ] `GET /bourreaux/{id}` — Verify `remote-resource show` selects the requested ID and handles an inaccessible resource.
+
+#### Data providers — `tests/test_data_providers.py`
+
+- [ ] `GET /data_providers` — Verify `data-provider list` preserves pagination and provider IDs.
+- [ ] `GET /data_providers/{id}` — Verify `data-provider show` distinguishes provider details from an error response.
+- [ ] `GET /data_providers/{id}/browse` — Verify the deletion preflight refreshes the listing and distinguishes registered entries. Expose the listing through `data-provider browse`.
+- [ ] `POST /data_providers/{id}/register` — Add `data-provider register` and test basename and file-type pairing, project selection and duplicate registration.
+- [ ] `POST /data_providers/{id}/unregister` — Add `data-provider unregister` and verify that removing registration preserves content by default.
+- [ ] `POST /data_providers/{id}/delete` — Verify `data-provider delete-unregistered-files` confirms named basenames, rejects registered files and exits nonzero on failure. Retain the #67 seeded check in `capture_tests/check_provider_deletion.py`.
+- [ ] `GET /data_providers/{id}/is_alive` — Verify `data-provider is-alive` distinguishes an offline provider from an HTTP failure.
+
+#### Projects — `tests/test_projects.py`
+
+- [ ] `GET /groups` — Verify `project list` shows only visible groups.
+- [ ] `POST /groups` — Add `project create` and test the returned group ID and invalid names.
+- [ ] `GET /groups/{id}` — Verify `project show` retrieves the selected group and handles missing IDs.
+- [ ] `PUT /groups/{id}` — Add `project update` and read back the changed fields without losing unrelated settings.
+- [ ] `DELETE /groups/{id}` — Add `project delete` and verify cancellation sends no request and confirmation targets only the chosen group.
+
+#### Sessions — `tests/test_sessions.py`
+
+- [ ] `POST /session` — Verify `login` saves a valid session and never prints the token or saves failed credentials.
+- [ ] `GET /session` — Verify session validation detects expired credentials and mismatched user IDs.
+- [ ] `DELETE /session` — Verify `logout` revokes the selected session without touching other sessions.
+
+#### Tags — `tests/test_tags.py`
+
+- [ ] `GET /tags` — Verify `tag list` handles pagination and empty results.
+- [ ] `POST /tags` — Verify `tag create` sends the nested name, user and group fields and handles validation errors.
+- [ ] `GET /tags/{id}` — Verify `tag show` returns the requested tag and handles unknown IDs.
+- [ ] `PATCH /tags/{id}` — Add partial updates and verify omitted fields remain unchanged.
+- [ ] `PUT /tags/{id}` — Verify `tag update` sends the complete update and preserves existing output.
+- [ ] `DELETE /tags/{id}` — Verify `tag delete` handles cancellation and a successful empty response.
+
+#### Tasks — `tests/test_tasks.py`
+
+- [ ] `GET /tasks` — Verify `task list` combines resource filters and pagination correctly.
+- [ ] `POST /tasks` — Add `task create` and test a valid submission, returned task ID and rejected parameters.
+- [ ] `GET /tasks/{id}` — Verify `task show` reports the correct task and status.
+- [ ] `POST /tasks/operation` — Verify `task operation` against the documented query parameter versus the current JSON field. Test allowed operations, task IDs, batch IDs and returned counts.
+
+#### Tools and configurations — `tests/test_tool_configs.py` and `tests/test_tools.py`
+
+- [ ] `GET /tool_configs` — Verify `tool-config list` returns the expected versions across pages.
+- [ ] `GET /tool_configs/{id}` — Verify `tool-config show` handles optional fields and unavailable configurations.
+- [ ] `GET /tools` — Verify `tool list` and name lookup find matching tools beyond the first page.
+
+#### Files — `tests/test_files.py`
+
+- [ ] `GET /userfiles` — Verify `file list` sends filters and pagination together and handles no matches.
+- [ ] `POST /userfiles` — Verify `file upload` multipart bytes, provider and project IDs. Test explicit and omitted `file_type` against the required field and documented default.
+- [ ] `GET /userfiles/{id}` — Verify `file show` returns metadata for the requested file and handles denied access.
+- [ ] `PUT /userfiles/{id}` — Add `file update` and verify changed metadata by reading it back.
+- [ ] `GET /userfiles/{id}/content` — Add `file content` and compare binary output byte for byte, including empty files.
+- [ ] `POST /userfiles/download` — Add `file download` and test single-file bytes, multi-file archives and interrupted transfers.
+- [ ] `DELETE /userfiles/delete_files` — Verify `file delete` sends the selected IDs and distinguishes queued deletion from failure.
+- [ ] `POST /userfiles/change_provider` — Verify `file copy` and `file move` send the correct ID types and destination. Confirm the undocumented mode fields preserve or remove the source as intended.
+- [ ] `POST /userfiles/compress` — Add `file compress` and verify each selected file produces valid gzip content.
+- [ ] `POST /userfiles/uncompress` — Add `file uncompress` and verify restored bytes and invalid archive handling.
+- [ ] `POST /userfiles/sync_multiple` — Add `file sync` and test both `sync_local` and `all_newer` with multiple IDs.
+
+#### Users — `tests/test_users.py`
+
+- [ ] `GET /users` — Add `user list` and verify visibility for administrators, site managers and ordinary users.
+- [ ] `POST /users` — Add `user create` and test authorized creation, denied access and secret redaction.
+- [ ] `GET /users/{id}` — Verify the current-user lookup used by `whoami`, including JSONL output. Test permitted and denied lookups for other users.
+- [ ] `PATCH /users/{id}` — Add `user update` and verify omitted fields and unauthorized role changes leave privileges unchanged.
+- [ ] `DELETE /users/{id}` — Add `user delete` and test cancellation, denied access and confirmed deletion of a disposable account.
+
+#### CLI routes outside the draft spec
+
+Keep regression tests for `GET /background_activities`, `GET /background_activities/{id}`, `POST /groups/switch` and `GET /tool_configs/{id}/boutiques_descriptor`. Ask upstream to clarify their v8 status before changing them. Track them separately from the 46 operations above.
 
 ## 28. Document test strategy
 
