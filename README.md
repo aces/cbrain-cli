@@ -345,6 +345,8 @@ The CLI follows these internal boundaries:
 
 ### Contributor Checklist
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for fork setup, branch synchronization and opening a PR against `aces/cbrain-cli:main`.
+
 Before opening a pull request:
 
 - run `ruff check .` and `ruff format --check .`;
