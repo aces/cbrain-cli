@@ -51,3 +51,12 @@ def test_tool_config_paths():
 
 def test_tool_paths():
     assert endpoints.TOOLS == "/tools"
+
+
+def test_session_path():
+    assert endpoints.SESSION == "/session"
+
+
+def test_user_paths():
+    assert endpoints.USERS == "/users"
+    assert endpoints.user(5) == "/users/5"

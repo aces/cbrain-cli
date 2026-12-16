@@ -1,3 +1,4 @@
+from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import (
     CbrainClient,
     output_json,
@@ -19,7 +20,7 @@ def user_details(user_id):
     dict
         User data dictionary.
     """
-    return CbrainClient.from_credentials().get(f"/users/{user_id}")
+    return CbrainClient.from_credentials().get(endpoints.user(user_id))
 
 
 # MARK: Whoami
@@ -66,7 +67,7 @@ def whoami_user(args):
 
     if version:
         # Verify token by making a session request.
-        session_data = client.get("/session")
+        session_data = client.get(endpoints.SESSION)
 
         # Verify local credentials match server response.
         remote_user_id = session_data.get("user_id")
