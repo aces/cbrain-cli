@@ -3,7 +3,7 @@ import getpass
 import os
 import urllib.error
 
-from cbrain_cli import cli_utils
+from cbrain_cli import cli_utils, endpoints
 from cbrain_cli import config as cbrain_config
 from cbrain_cli.cli_utils import (
     CbrainClient,
@@ -130,7 +130,7 @@ def create_session(args):
                         existing["cbrain_url"],
                         existing.get("api_token"),
                         existing.get("user_id"),
-                    ).get("/session")
+                    ).get(endpoints.SESSION)
                 except CliApiError as e:
                     if e.status == 401:
                         print("Saved session expired. Please log in again.")
@@ -180,7 +180,7 @@ def create_session(args):
 
     try:
         response_data = CbrainClient(cbrain_url).post_form(
-            "/session", {"login": username, "password": password}
+            endpoints.SESSION, {"login": username, "password": password}
         )
     except CliApiError as e:
         if e.status == 401:
@@ -286,7 +286,7 @@ def logout_session(args):
         display_name = creds.get("username", s_name)
         try:
             _, status = CbrainClient(s_url, s_token, creds.get("user_id")).send(
-                "DELETE", "/session"
+                "DELETE", endpoints.SESSION
             )
             if status == 200:
                 if flat or not target and len(sessions_to_logout) == 1:

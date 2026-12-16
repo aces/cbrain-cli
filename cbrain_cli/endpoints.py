@@ -50,6 +50,10 @@ def bourreau(resource_id):
     return f"{BOURREAUX}/{resource_id}"
 
 
+# Session
+SESSION = "/session"
+
+
 # Tags
 TAGS = "/tags"
 
@@ -81,3 +85,11 @@ def tool_config_boutiques_descriptor(config_id):
 
 # Tools
 TOOLS = "/tools"
+
+
+# Users
+USERS = "/users"
+
+
+def user(user_id):
+    return f"{USERS}/{user_id}"
