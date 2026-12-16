@@ -17,7 +17,7 @@ For the student-facing 3-month scope, use `summer-student-scope.md`. That docume
 ## Progress
 
 - PRs #67, #70 and #73 added named-file provider deletion with a seeded regression check, structured errors for common CLI failures and validation of the credentials JSON object.
-- PRs #74 and #76 moved shared data-module paths into `cbrain_cli/endpoints.py`. Session and user paths, the project-switch query and provider browse/delete suffixes remain local to their callers.
+- PRs #74 and #76 moved shared data-module paths into `cbrain_cli/endpoints.py`. PR #84 centralized the session and user paths there and added path checks in [test_endpoints.py](tests/test_endpoints.py). The project-switch query and provider browse/delete suffixes remain in their calling modules.
 - PRs #75, #78 and #79 established Python 3.11 as the minimum, the full Ubuntu 3.11–3.15 matrix, Windows and macOS tests on 3.11 and 3.15, and Rocky Linux 9 and Alpine smoke tests on 3.12.
 - PR #57 enabled weekly Dependabot checks for GitHub Actions and Python dependencies.
 

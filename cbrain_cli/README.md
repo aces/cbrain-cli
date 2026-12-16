@@ -35,7 +35,9 @@ flowchart TD
     F --> OUT["terminal"]
 ```
 
-Define shared paths in `endpoints.py`. Keep query parameters and request bodies in the calling module. Session and user requests still define their paths in `sessions.py` and `users.py`. Use `CbrainClient` for new API calls. `from_credentials()` loads credentials at command time. The client accepts only HTTP and HTTPS URLs, including redirect destinations.
+Define shared paths in [endpoints.py](endpoints.py). Both [sessions.py](sessions.py) and [users.py](users.py) use `endpoints.SESSION` for `/session`. For user details, `endpoints.user(user_id)` builds `/users/{id}` from `endpoints.USERS`. Keep query parameters and request bodies in the calling module.
+
+Use `CbrainClient` for new API calls. `from_credentials()` loads credentials at command time. The client accepts only HTTP and HTTPS URLs, including redirect destinations.
 
 ## Golden Rules ✨
 
