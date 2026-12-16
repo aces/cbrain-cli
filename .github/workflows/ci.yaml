@@ -44,14 +44,23 @@ jobs:
           - distro: Rocky Linux 9
             image: rockylinux/rockylinux:9
           - distro: Alpine Linux
-            image: python:3.12-alpine
+            image: library/python:3.12-alpine
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install the package and exercise the console command
+        shell: bash
+        env:
+          IMAGE: ${{ matrix.image }}
         run: |
-          git archive HEAD | docker run --rm -i -w /src "${{ matrix.image }}" sh -ec '
+          image="docker.io/$IMAGE"
+          if ! docker pull "$image"; then
+            image="mirror.gcr.io/$IMAGE"
+            echo "::warning::Docker Hub pull failed, trying $image"
+            docker pull "$image"
+          fi
+          git archive HEAD | docker run --pull=never --rm -i -w /src "$image" sh -ec '
             if [ -f /etc/rocky-release ]; then
               dnf -y install python3.12 python3.12-pip tar
             fi
