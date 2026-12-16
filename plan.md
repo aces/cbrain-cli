@@ -538,7 +538,8 @@ Keep regression tests for `GET /background_activities`, `GET /background_activit
 - Keep focused unit tests for parsers, validation, request construction, handlers, formatters, and regressions.
 - Add subprocess-level CLI integration tests using an isolated `HOME` and a small fake HTTP server.
 - Cover critical workflows such as login, named-session selection, project switching, logout, stdout/stderr separation, and exit codes.
-- Keep a smaller live-server capture suite for representative compatibility and output workflows that genuinely require CBRAIN.
+- Keep the existing `capture_tests` suite as a regression baseline while adding v8 API coverage.
+- [ ] After all 46 v8 operations in item 27 have corresponding tests, revisit `capture_tests`. Compare each captured command with the new tests and remove only duplicate checks. Retain seeded-server checks for real CBRAIN behavior and snapshots that protect human-readable CLI output.
 - Give each captured command a clear compatibility or regression purpose; normalize only nondeterministic fields.
 - Never update `expected_captures.txt` solely to make CI pass—inspect and explain every behavior change first.
 
