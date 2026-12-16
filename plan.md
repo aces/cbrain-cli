@@ -549,3 +549,11 @@ Keep regression tests for `GET /background_activities`, `GET /background_activit
 **Optional future work.** We already use uv to generate `requirements-dev.txt` and run the local Python matrix. Evaluate whether `uv.lock`, `uv sync` and `uv run` would simplify development and CI. Assess switching from setuptools to `uv_build` separately.
 
 Before adopting either change, verify pip and editable installs, the `cbrain` entry point, cross-platform CI, Dependabot updates and dependency graph visibility. Keep the CLI free of third-party runtime dependencies.
+
+## 32. Revisit a dev branch at the first supported release
+
+Keep `main` as the single integration branch under the [current contribution workflow](CONTRIBUTING.md). Revisit this decision when we publish our first supported release or before introducing breaking v8 changes, whichever comes first.
+
+If we need to maintain a stable release alongside ongoing development, target routine PRs at `dev` and promote tested changes to `main` through release PRs. Merge urgent fixes from `main` back into `dev`.
+
+Before switching, document release and tagging procedures, update contributor guidance and the PR template, and verify CI, CodeQL, Dependabot and branch protection settings for both branches.
