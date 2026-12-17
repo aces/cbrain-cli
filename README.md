@@ -116,7 +116,13 @@ For scripts, check the exit code before processing the result. Missing credentia
 {"error":"Not logged in. Use 'cbrain login' to login first."}
 ```
 
-Some failures, including HTTP errors, can still produce plain text. Do not assume every error includes a JSON object or an HTTP status field.
+HTTP errors also include the response code as an integer `status`:
+
+```json
+{"error":"Authentication error (401): Unauthorized","status":401}
+```
+
+Some failures, such as read timeouts and `login` errors, can still produce plain text. Do not assume every error includes a JSON object or an HTTP status field.
 
 ## Available Commands
 

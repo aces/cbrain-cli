@@ -121,7 +121,7 @@ def show_project(args):
             return CbrainClient.from_credentials().get(endpoints.group(project_id))
         except CliApiError as e:
             if e.status == 404:
-                raise CliApiError(f"Project with ID {project_id} not found") from None
+                raise CliApiError(f"Project with ID {project_id} not found", status=404) from None
             raise
 
     credentials = load_credentials()
@@ -145,7 +145,9 @@ def show_project(args):
     except CliApiError as e:
         if e.status == 404:
             update_active_credentials(remove_keys=["current_group_id", "current_group_name"])
-            raise CliApiError(f"Current project (ID {current_group_id}) no longer exists") from None
+            raise CliApiError(
+                f"Current project (ID {current_group_id}) no longer exists", status=404
+            ) from None
         raise
 
 
