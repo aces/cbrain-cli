@@ -14,7 +14,8 @@ from cbrain_cli.cli_utils import (
     handle_errors,
     is_authenticated,
 )
-from tests.conftest import URL, run_main
+from cbrain_cli.config import DEFAULT_TIMEOUT
+from tests.conftest import URL, make_args, run_main
 
 
 @pytest.mark.parametrize(
@@ -178,7 +179,7 @@ def test_handle_errors_cli_response_error(capsys):
     def boom(_args):
         raise CliResponseError("bad response")
 
-    assert handle_errors(boom)(MagicMock()) == 1
+    assert handle_errors(boom)(make_args()) == 1
     assert "bad response" in capsys.readouterr().out
 
 
@@ -194,7 +195,7 @@ def test_handle_errors_unexpected_exception(capsys):
     def boom(_args):
         raise RuntimeError("unexpected")
 
-    assert handle_errors(boom)(MagicMock()) == 1
+    assert handle_errors(boom)(make_args()) == 1
     assert "unexpected" in capsys.readouterr().out
 
 
@@ -284,3 +285,68 @@ def test_missing_project_error_keeps_http_status(monkeypatch, capsys, fake_crede
         "error": "Project with ID 10 not found",
         "status": 404,
     }
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_read_timeout_error_is_structured(monkeypatch, capsys, fake_credentials, flag):
+    # The connection succeeds, then reading the body times out.
+    opener = MagicMock()
+    opener.return_value.__enter__.return_value.read.side_effect = TimeoutError("timed out")
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", opener)
+    result = run_main(monkeypatch, ["cbrain", flag, "task", "list"])
+    assert result == 1
+    assert _parse_stdout(capsys.readouterr().out, flag) == {
+        "error": f"Request timed out after {DEFAULT_TIMEOUT}s. "
+        "Check your connection or set CBRAIN_TIMEOUT env var."
+    }
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+@pytest.mark.parametrize(
+    "command,expected",
+    [
+        (
+            ["task", "operation", "hold"],
+            "At least one --task-id or --batch-id is required (--task-id)",
+        ),
+        (
+            ["file", "delete", "5"],
+            "Refusing destructive action without confirmation; pass --yes (--yes)",
+        ),
+    ],
+)
+def test_command_validation_error_is_structured(
+    monkeypatch, capsys, fake_credentials, flag, command, expected
+):
+    result = run_main(monkeypatch, ["cbrain", flag, *command])
+    assert result == 1
+    assert _parse_stdout(capsys.readouterr().out, flag) == {"error": expected}
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+@pytest.mark.parametrize(
+    "body,expected",
+    [
+        (b"<html>not json</html>", "Invalid response from server"),
+        (b"\xff", "Operation failed: 'utf-8' codec can't decode byte 0xff"),
+        (b"[]", "Operation failed: 'list' object has no attribute 'get'"),
+    ],
+)
+def test_invalid_response_error_is_structured(
+    monkeypatch, capsys, fake_credentials, flag, body, expected
+):
+    opener = MagicMock()
+    opener.return_value.__enter__.return_value.read.return_value = body
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", opener)
+    result = run_main(monkeypatch, ["cbrain", flag, "data-provider", "show", "15"])
+    assert result == 1
+    data = _parse_stdout(capsys.readouterr().out, flag)
+    assert list(data) == ["error"]
+    assert data["error"].startswith(expected)
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_cli_response_error_is_structured(capsys, flag):
+    args = make_args(json=flag == "--json", jsonl=flag == "--jsonl")
+    assert handle_errors(MagicMock(side_effect=CliResponseError("bad response")))(args) == 1
+    assert _parse_stdout(capsys.readouterr().out, flag) == {"error": "bad response"}

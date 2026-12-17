@@ -412,13 +412,14 @@ def handle_errors(func):
         try:
             return func(*args, **kwargs)
         except json.JSONDecodeError:
-            print("Failed: Invalid response from server")
+            message = "Invalid response from server"
+            report_error(cli_args, message, [f"Failed: {message}"])
             return 1
         except KeyboardInterrupt:
             print("\nOperation cancelled")
             return 1
         except (CliValidationError, CliResponseError) as e:
-            print(f"Error: {e}")
+            report_error(cli_args, str(e), [f"Error: {e}"])
             return 1
         except CliApiError as e:
             if isinstance(e.__cause__, urllib.error.HTTPError):
@@ -436,10 +437,12 @@ def handle_errors(func):
             report_error(cli_args, message, text_lines)
             return 1
         except TimeoutError as e:
-            handle_connection_error(urllib.error.URLError(e))
+            message, text_lines = url_error_message(urllib.error.URLError(e))
+            report_error(cli_args, message, text_lines)
             return 1
         except Exception as e:
-            print(f"Operation failed: {e}")
+            # Includes unreadable or unexpected server responses.
+            report_error(cli_args, f"Operation failed: {e}")
             return 1
 
     return wrapper
