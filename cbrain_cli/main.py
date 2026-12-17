@@ -193,7 +193,7 @@ def build_parser():
         required=True,
         help="Destination data provider ID",
     )
-    file_upload_parser.add_argument("--group-id", dest="group_id", type=int, help="Group ID")
+    file_upload_parser.add_argument("--group-id", type=int, required=True, help="Group ID")
 
     file_upload_parser.set_defaults(func=handle_errors(handle_file_upload))
 

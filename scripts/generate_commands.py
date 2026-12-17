@@ -25,8 +25,6 @@ def sections(parser, level=2):
         if match and str(action.default) != match[1]:
             raise ValueError(f"Update the default in {parser.prog} help for {action.dest}")
     yield f"{'#' * level} {parser.prog}\n\n```text\n{parser.format_help().rstrip()}\n```"
-    if parser.prog == "cbrain file upload":
-        yield "Supply `--group-id` as well as `--data-provider-id`. Both IDs are required."
     for child in children(parser):
         yield from sections(child, level + 1)
 

@@ -70,11 +70,27 @@ def test_file_dp_id_aliases():
         assert args.dp_id == 3
 
 
+def test_file_upload_requires_group_id(capsys):
+    parser, _ = build_parser()
+    with pytest.raises(SystemExit) as help_exit:
+        parser.parse_args(["file", "upload", "--help"])
+    assert help_exit.value.code == 0
+    usage = " ".join(capsys.readouterr().out.split("\n\n", 1)[0].split())
+    assert "--group-id GROUP_ID" in usage
+    assert "[--group-id" not in usage
+
+    with pytest.raises(SystemExit) as missing_group:
+        parser.parse_args(["file", "upload", "scan.nii", "--data-provider-id", "15"])
+    assert missing_group.value.code == 2
+    assert "--group-id" in capsys.readouterr().err
+
+
 def test_file_upload_data_provider_aliases():
     parser, _command_parsers = build_parser()
     for flag in ("--data-provider-id", "--data-provider", "--dp-id"):
         args = parser.parse_args(["file", "upload", "/tmp/x", flag, "15", "--group-id", "1"])
         assert args.data_provider == 15
+        assert args.group_id == 1
 
 
 def test_data_provider_command_and_alias():
