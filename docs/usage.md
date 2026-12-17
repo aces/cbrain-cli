@@ -121,7 +121,7 @@ for line in result.stdout.splitlines():
     print(task["id"], task["status"])
 ```
 
-Missing credentials, unknown sessions, invalid arguments caught by a command, refused connections, timeouts and invalid server responses return a nonzero exit code and write an error object to stdout in JSON and JSONL modes. For example, without credentials, `cbrain --jsonl task list` prints:
+Missing credentials, unknown sessions, failed logins, invalid arguments caught by a command, refused connections, timeouts, invalid server responses and Ctrl+C return a nonzero exit code and write an error object to stdout in JSON and JSONL modes. For example, without credentials, `cbrain --jsonl task list` prints:
 
 ```json
 {"error":"Not logged in. Use 'cbrain login' to login first."}
@@ -133,7 +133,7 @@ HTTP errors also include the response code as an integer `status`:
 {"error":"Authentication error (401): Unauthorized","status":401}
 ```
 
-Some failures, such as `login` and other session command errors, can still produce plain text. Do not assume every error includes a JSON object or an HTTP status field.
+In these modes, `login` writes its prompts to stderr so they do not mix with the error object. `logout` still prints plain text and returns `0` when the server request fails, because it removes the local session either way. Do not assume every error includes an HTTP status field.
 
 ## Troubleshooting
 

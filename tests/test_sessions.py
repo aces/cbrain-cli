@@ -8,7 +8,7 @@ import pytest
 from cbrain_cli.cli_utils import CbrainClient, CliApiError, CliValidationError
 from cbrain_cli.config import ACTIVE_SESSION_KEY
 from cbrain_cli.sessions import create_session, list_sessions, logout_session, switch_session
-from tests.conftest import sample_credentials
+from tests.conftest import run_main, sample_credentials
 
 
 def test_create_session_already_logged_in(sessions_creds_file, monkeypatch, capsys):
@@ -439,3 +439,139 @@ def test_logout_session_skips_http_without_usable_credentials(
         assert not sessions_creds_file.exists()
     else:
         assert json.loads(sessions_creds_file.read_text()) == remaining
+
+
+# MARK: Structured errors
+
+
+LOGIN = ["login", "--server", "http://127.0.0.1:59999", "--username", "alice"]
+
+
+def _run_json_error(monkeypatch, capsys, flag, command):
+    """Run a failing command in a JSON mode; return the parsed error and stderr."""
+    monkeypatch.setattr("cbrain_cli.cli_utils.session_name", "default")
+    monkeypatch.setattr("cbrain_cli.cli_utils.session_specified", False)
+    assert run_main(monkeypatch, ["cbrain", flag, *command]) == 1
+    captured = capsys.readouterr()
+    if flag == "--jsonl":
+        assert len(captured.out.splitlines()) == 1, captured.out
+    return json.loads(captured.out), captured.err
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+@pytest.mark.parametrize(
+    ("content", "command", "message"),
+    [
+        (
+            None,
+            ["switch_session", "prod"],
+            "No saved sessions. Use 'cbrain login' to create one.",
+        ),
+        ("{", ["switch_session", "prod"], "credentials file is corrupted ({path})."),
+        (
+            '{"default": {}}',
+            ["switch_session", "prod"],
+            "Session 'prod' not found. Available sessions: default",
+        ),
+        ("{", ["session", "list"], "credentials file is corrupted ({path})."),
+    ],
+)
+def test_session_selection_error_is_structured(
+    sessions_creds_file, monkeypatch, capsys, flag, content, command, message
+):
+    if content is not None:
+        sessions_creds_file.write_text(content)
+    error, _ = _run_json_error(monkeypatch, capsys, flag, command)
+    assert error == {"error": message.format(path=sessions_creds_file)}
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_switch_session_usage_error_is_structured(capsys, flag):
+    args = argparse.Namespace(session_target=None, **{flag.lstrip("-"): True})
+    assert switch_session(args) == 1
+    assert json.loads(capsys.readouterr().out) == {
+        "error": "Usage: cbrain switch_session <session_name>"
+    }
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+@pytest.mark.parametrize(
+    ("probe", "expected"),
+    [
+        (
+            {"return_value": {}},
+            {"error": "Already logged in. Use 'cbrain logout' to logout."},
+        ),
+        (
+            {"side_effect": CliApiError("Forbidden", status=403)},
+            {"error": "Server returned HTTP 403 during session check.", "status": 403},
+        ),
+        (
+            {"side_effect": CliApiError("Unavailable", status=503)},
+            {"error": "Server returned HTTP 503 during session check.", "status": 503},
+        ),
+        (
+            {"side_effect": urllib.error.URLError("offline")},
+            {"error": "Cannot reach CBRAIN server at http://localhost:3000."},
+        ),
+    ],
+)
+def test_login_session_check_error_is_structured(
+    sessions_creds_file, monkeypatch, capsys, flag, probe, expected
+):
+    sessions_creds_file.write_text(json.dumps(sample_credentials()))
+    monkeypatch.setattr(CbrainClient, "get", Mock(**probe))
+    error, _ = _run_json_error(monkeypatch, capsys, flag, ["login"])
+    assert error == expected
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+@pytest.mark.parametrize(
+    ("post", "expected"),
+    [
+        (
+            {"side_effect": CliApiError("Unauthorized", status=401)},
+            {"error": "Login failed. Check username and password.", "status": 401},
+        ),
+        (
+            {"side_effect": urllib.error.URLError("Connection refused")},
+            {"error": "Cannot connect to CBRAIN server at http://127.0.0.1:59999"},
+        ),
+        (
+            {"return_value": {"user_id": 1}},
+            {"error": "Login failed: No API token received"},
+        ),
+    ],
+)
+def test_login_request_error_is_structured(monkeypatch, capsys, flag, post, expected):
+    monkeypatch.setenv("CBRAIN_PASSWORD", "secret")
+    monkeypatch.setattr(CbrainClient, "post_form", Mock(**post))
+    error, _ = _run_json_error(monkeypatch, capsys, flag, LOGIN)
+    assert error == expected
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_expired_session_notice_stays_off_stdout(sessions_creds_file, monkeypatch, capsys, flag):
+    sessions_creds_file.write_text(json.dumps(sample_credentials()))
+    monkeypatch.setenv("CBRAIN_PASSWORD", "wrong")
+    expired = Mock(side_effect=CliApiError("Unauthorized", status=401))
+    monkeypatch.setattr(CbrainClient, "get", expired)
+    monkeypatch.setattr(CbrainClient, "post_form", expired)
+    error, stderr = _run_json_error(monkeypatch, capsys, flag, LOGIN)
+    assert error == {"error": "Login failed. Check username and password.", "status": 401}
+    assert "Saved session expired" in stderr
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_ctrl_c_at_login_prompt_is_structured(monkeypatch, capsys, flag):
+    monkeypatch.setattr("builtins.input", Mock(side_effect=KeyboardInterrupt))
+    error, stderr = _run_json_error(monkeypatch, capsys, flag, ["login"])
+    assert error == {"error": "Operation cancelled"}
+    assert stderr.startswith("Enter CBRAIN server base URL")
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_ctrl_c_during_request_is_structured(monkeypatch, capsys, fake_credentials, flag):
+    monkeypatch.setattr(CbrainClient, "get", Mock(side_effect=KeyboardInterrupt))
+    error, _ = _run_json_error(monkeypatch, capsys, flag, ["task", "list"])
+    assert error == {"error": "Operation cancelled"}
