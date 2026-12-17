@@ -177,8 +177,7 @@ options:
 #### cbrain file upload
 
 ```text
-usage: cbrain file upload [-h] --data-provider-id DATA_PROVIDER [--group-id GROUP_ID]
-                          file_path
+usage: cbrain file upload [-h] --data-provider-id DATA_PROVIDER --group-id GROUP_ID file_path
 
 positional arguments:
   file_path             Path to the file to upload
@@ -189,8 +188,6 @@ options:
                         Destination data provider ID
   --group-id GROUP_ID   Group ID
 ```
-
-Supply `--group-id` as well as `--data-provider-id`. Both IDs are required.
 
 #### cbrain file copy
 

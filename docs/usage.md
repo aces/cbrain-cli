@@ -65,7 +65,7 @@ cbrain file list --group-id 3 --data-provider-id 15 --page 1 --per-page 25
 cbrain file show 99
 ```
 
-For a new upload, confirm the destination and that you have permission to share the file with that group. Supply **both** IDs. The upload code requires `--group-id` even though the help shows it in brackets.
+For a new upload, confirm the destination and that you have permission to share the file with that group. Both `--data-provider-id` and `--group-id` are required.
 
 ```bash
 cbrain file upload "example scan.nii" --data-provider-id 15 --group-id 3
