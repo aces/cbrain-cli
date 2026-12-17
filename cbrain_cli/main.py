@@ -493,6 +493,7 @@ def build_parser():
         "bourreau_id",
         type=int,
         nargs="?",
+        metavar="ID",
         help="Bourreau (execution server) ID; required with bourreau-id",
     )
     task_list_parser.set_defaults(func=handle_errors(handle_task_list))
