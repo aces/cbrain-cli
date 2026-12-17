@@ -2,7 +2,7 @@
 
 This is the full technical backlog. It is intentionally broader than one summer project.
 
-For the student-facing 3-month scope, use `summer-student-scope.md`. That document explains which parts of this backlog are required, which are optional, and which are out of scope.
+The [summer project brief](summer-student-scope.md) records the completed student milestones. For current work, see the priorities below and the [contributor guide](CONTRIBUTING.md).
 
 ## Priority Model
 
@@ -15,6 +15,12 @@ For the student-facing 3-month scope, use `summer-student-scope.md`. That docume
 - **Phase 5:** documentation and compatibility.
 
 ## Progress
+
+- PR #88 added a Google registry mirror fallback for Rocky Linux and Alpine image pulls. Capture CI pulls MariaDB directly from the mirror.
+- PR #89 scheduled the capture suite review after v8 test coverage (item 30).
+- PR #90 added mocked tests for both remote-resource endpoints. Live v8 verification remains open.
+- PR #91 added HTTP status codes to structured errors. [Issue #68](https://github.com/aces/cbrain-cli/issues/68) tracks remaining cases including read timeouts and command-level validation and response errors.
+- PR #92 clarified `task list` help by displaying `[bourreau-id] [ID]`.
 
 - PRs #67, #70 and #73 added named-file provider deletion with a seeded regression check, structured errors for common CLI failures and validation of the credentials JSON object.
 - PRs #74 and #76 moved shared data-module paths into `cbrain_cli/endpoints.py`. PR #84 centralized the session and user paths there and added path checks in [test_endpoints.py](tests/test_endpoints.py). The project-switch query and provider browse/delete suffixes remain in their calling modules.
@@ -401,7 +407,7 @@ Open work includes the Phase 4 type annotation follow-up and Phase 5 items 27 an
 
 ## 27. Define supported CBRAIN API compatibility
 
-**Status:** PR #63 restored capture CI against the default branch of `aces/cbrain`, the compatibility target documented in the README. The full server-backed capture suite passed on `main` at `0771e2c`. [Passing capture run](https://github.com/aces/cbrain-cli/actions/runs/47692645502)
+**Status:** PR #63 restored capture CI against the default branch of `aces/cbrain`. The [server-backed run after #92](https://github.com/aces/cbrain-cli/actions/runs/50117993217) passed the transcript comparison and seeded provider deletion check. This covers the commands exercised by that run.
 
 The workflow now matches upstream CI's Ruby 4.0.2 and Python 3.12 setup, including Boutiques. The capture expectations reflect the upstream JSON field order for `background list`.
 

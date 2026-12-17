@@ -4,8 +4,7 @@ Command-line access to a CBRAIN service.
 
 This repository contains a command-line interface (CLI) for [CBRAIN](https://github.com/aces/cbrain), a web-based neuroinformatics platform designed for collaborative brain imaging research. CBRAIN provides researchers with distributed computational resources, data management capabilities, and a framework for running neuroscience analysis pipelines across multiple high-performance computing environments.
 
-> The runtime uses only the Python standard library; no third-party runtime dependencies are required.
-
+**New to the project?** You can improve the help text, reproduce a bug or write tests without a CBRAIN account or local server. Our [contributor guide](CONTRIBUTING.md) will help you find a first task and run the tests. Students and first-time contributors are welcome year-round, with or without Google Summer of Code.
 
 ## CBRAIN Access Options
 
@@ -19,9 +18,7 @@ There are two main ways to access CBRAIN:
 2. **Custom/Development Setup**
    - Deploy CBRAIN on your lab cluster, cloud, or virtual machine
    - Suitable for organizations that require their own CBRAIN instance or which prefer to host CBRAIN themselves due to legal or corporate requirements
-   - Local installation only needed for:
-     - CLI software developers
-     - Power users developing/debugging custom CLI scripts
+   - For local end-to-end testing, use a disposable seeded server. GitHub Actions sets one up for pull requests.
    - Follow setup instructions at [CBRAIN GitHub Repository](https://github.com/aces/cbrain) if you need a local instance
 
 ## Installation
@@ -67,7 +64,7 @@ pip install -e .
 
 ### Initial Setup
 
-After installation, you need to log in to your CBRAIN instance:
+To access a CBRAIN server, log in after installation. For help or local tests, skip login and go to [Developer Setup](#developer-setup).
 
 ```bash
 cbrain login
@@ -133,7 +130,7 @@ Some failures, such as read timeouts and `login` errors, can still produce plain
 - `session list` - List saved sessions and show the active session
 - `switch_session` - Change the active session used by commands without `--session`
 - `file`         - File operations
-- `dataprovider` - Data provider operations
+- `data-provider` (alias `dataprovider`) - Data provider operations
 - `project`      - Project operations
 - `tool`         - Tool operations
 - `tool-config`  - Tool configuration operations
@@ -219,19 +216,29 @@ This is part of [**a GSoC (Google Summer of Code) 2025** project](https://summer
 
 The lead developer is [axif0](https://github.com/axif0), mentored by the developers of the CBRAIN project.
 
-Development continues as part of [**a GSoC (Google Summer of Code) 2026** project](https://summerofcode.withgoogle.com/programs/2026/projects/iJ7MpwX1), with [Rafsan Neloy](https://github.com/RafsanNeloy) contributing under the mentorship of the CBRAIN project developers.
+Development continued as part of [**a GSoC (Google Summer of Code) 2026** project](https://summerofcode.withgoogle.com/programs/2026/projects/iJ7MpwX1), with [Rafsan Neloy](https://github.com/RafsanNeloy) contributing under the mentorship of the CBRAIN project developers.
 
 ### Developer Setup
 
 Use Python 3.11 or newer. CI runs the full unit suite on Ubuntu (Python 3.11 through 3.15), Windows (3.11 and 3.15) and macOS (3.11 on Intel and 3.15 on Apple Silicon). Rocky Linux and Alpine Linux run installed CLI smoke tests. Server-backed capture tests run on Ubuntu with Python 3.12. See the [local test matrix instructions](tests/README.md#testing-multiple-python-versions) to run the same unit-test versions during development.
 
-Install the CLI in editable mode with the development tools:
+Install the CLI in editable mode with the development tools. On Linux or macOS, start in the repository root.
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-pip install -c requirements-dev.txt -e ".[dev]"
+python -m pip install -c requirements-dev.txt -e ".[dev]"
 ```
+
+On Windows, start PowerShell in the repository root.
+
+```powershell
+py -3 -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -c requirements-dev.txt -e ".[dev]"
+```
+
+With the environment active, try `cbrain task list --help` and `python -m pytest -q tests/test_remote_resources.py`. Neither command contacts a server. Keep the environment active so the installed CLI tests find the right `cbrain` on your PATH.
 
 This project is a pure Python CLI. There is no separate compile or build step for normal development; installing in editable mode is enough to run the local `cbrain` command.
 
@@ -295,6 +302,8 @@ pre-commit run --all-files
 
 ### Security Checks
 
+Report vulnerabilities privately using the [ACE lab security policy](https://github.com/aces/.github/blob/master/SECURITY.md). Keep sensitive details out of public issues, pull requests and logs.
+
 GitHub Actions use full commit SHA pins. When changing an action version, resolve the new release tag to a full SHA and update the version comment alongside it. The repository was checked with the Semgrep default and security-audit rulesets. To repeat that scan locally, run:
 
 ```bash
@@ -321,7 +330,7 @@ The planned testing model has three layers:
 
 1. Keep the fast unit suite for isolated behavior and precise regressions.
 2. Add lightweight subprocess-level CLI integration tests backed by a fake HTTP server and isolated `HOME`; these should exercise parsing, dispatch, credentials, HTTP, output streams, and exit codes together.
-3. Retain a smaller live-server capture suite for representative CBRAIN compatibility and golden-output workflows.
+3. Keep the capture suite during v8 development. Once all 46 operations have tests, review duplicate checks and retain coverage of live-server behavior and human-readable output.
 
 This split preserves the value of capture testing—it caught a multi-session logout regression that passed unit tests—while moving most cross-layer feedback into a suite that can run in seconds.
 
@@ -353,7 +362,7 @@ The CLI follows these internal boundaries:
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for fork setup, branch synchronization and opening a PR against `aces/cbrain-cli:main`.
 
-Before opening a pull request:
+Before marking a pull request ready for review, use the checks that apply to your change.
 
 - run `ruff check .` and `ruff format --check .`;
 - run `pytest`;
@@ -368,7 +377,7 @@ A clean lint and formatting run is necessary, but it does not replace behavioral
 
 ### Continuous Integration
 
-Continuous Integration (CI) tests and framework were initially configured by P. Rioux, providing automated validation of the codebase. This infrastructure follows best open source practices and ensures code quality through automated testing.
+Pierre Rioux set up the original continuous integration tests and framework.
 
 ## License
 
