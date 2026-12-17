@@ -80,6 +80,17 @@ Push further commits to the same branch to update the PR. Opening or updating th
 
 Mark the PR ready for review when the work is complete. Maintainers review the diff and check pre-commit, CodeQL, the platform matrix, Linux smoke tests and [server-backed captures](capture_tests/README.md) before merging into `main`. Check the post-merge run on upstream `main` as well.
 
+## Document CLI changes
+
+Update the [usage guide](docs/usage.md) when a command or workflow changes. Keep examples free of real data and explain any side effects. The [command reference](docs/commands.md) comes from the parser in `cbrain_cli/main.py`. Change the parser help first, then regenerate the reference from the repository root.
+
+```bash
+python -m scripts.generate_commands
+python -m scripts.generate_commands --check
+```
+
+Use Python 3.12 for these two commands because help formatting varies by Python version. With uv, you can run `uv run --no-project --python 3.12 -m scripts.generate_commands` without changing your development environment. Review and commit the generated diff with the CLI change. The pre-commit workflow on GitHub checks for drift.
+
 ## After the merge
 
 Update your checkout and fork, then remove your own merged branch if it still exists.

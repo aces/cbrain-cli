@@ -53,7 +53,7 @@ Use `.\.venv\Scripts\cbrain.exe` in place of `cbrain` in the examples below, or 
 
 ### Linux and macOS (virtual environment)
 
-For isolated usage:
+From the cloned repository, install in an isolated environment.
 
 ```bash
 # Create and activate virtual environment
@@ -62,17 +62,22 @@ source venv/bin/activate
 pip install -e .
 ```
 
-### Initial Setup
+## Quick start
 
-To access a CBRAIN server, log in after installation. For help or local tests, skip login and go to [Developer Setup](#developer-setup).
+Explore the CLI offline with `cbrain --help`. To access data, log in with your CBRAIN account and the server base URL (for example, `https://portal.cbrain.mcgill.ca`). If you run directly from the checkout, use `./cbrain` in place of `cbrain`.
 
 ```bash
 cbrain login
+cbrain whoami
+cbrain project list
+cbrain task list --page 1 --per-page 10
 ```
 
-When prompted for the CBRAIN server base URL, enter:
-- For McGill Production Portal: `https://portal.cbrain.mcgill.ca`
-- For custom setup: Your CBRAIN instance URL
+## CLI Usage
+
+- [Usage guide](docs/usage.md) covers login, named sessions, projects, files, task management and troubleshooting.
+- [Scripting examples](docs/usage.md#use-output-in-scripts) show how to handle JSON, JSONL, HTTP errors and exit codes.
+- [Command reference](docs/commands.md) lists commands and flags from the CLI parser. You can also run `cbrain task list --help` for a single command.
 
 ## API Reference
 
@@ -88,90 +93,6 @@ The CLI does not currently claim compatibility with a numbered CBRAIN API releas
 The unit suite separately checks request construction and representative response handling without requiring a live server.
 
 Complete CBRAIN v8 support is a priority. The [v8 checklist](plan.md#complete-cbrain-v8-api-coverage) tracks all 46 operations in the draft specification, including the tests needed to verify existing requests and add missing commands. A passing capture run covers only the workflows it exercises.
-
-## CLI Usage
-
-The main command is called `cbrain`. As is typical for such clients, it works with a set of subcommands and options.
-
-### Basic Usage
-
-Use the following command pattern:
-
-```text
-cbrain -h     # view the cli options
-cbrain [options] <MODEL> <ACTION> [id_or_args]
-```
-
-**Output formats:**
-
-- `--json` or `-j`: JSON format output
-- `--jsonl` or `-jl`: JSON Lines format (one JSON object per line)
-
-For scripts, check the exit code before processing the result. Missing credentials, unknown sessions, invalid pagination and refused connections return a nonzero exit code and write an error object to stdout in JSON and JSONL modes. For example, without credentials, `cbrain --jsonl task list` prints:
-
-```json
-{"error":"Not logged in. Use 'cbrain login' to login first."}
-```
-
-HTTP errors also include the response code as an integer `status`:
-
-```json
-{"error":"Authentication error (401): Unauthorized","status":401}
-```
-
-Some failures, such as read timeouts and `login` errors, can still produce plain text. Do not assume every error includes a JSON object or an HTTP status field.
-
-## Available Commands
-
-- `version`      - Show CLI version
-- `login`        - Login to CBRAIN
-- `logout`       - Logout from CBRAIN
-- `whoami`       - Show current session
-- `session list` - List saved sessions and show the active session
-- `switch_session` - Change the active session used by commands without `--session`
-- `file`         - File operations
-- `data-provider` (alias `dataprovider`) - Data provider operations
-- `project`      - Project operations
-- `tool`         - Tool operations
-- `tool-config`  - Tool configuration operations
-- `tag`          - Tag operations
-- `background`   - Background activity operations
-- `task`         - Task operations
-- `remote-resource` - Remote resource operations
-
-### Sessions
-
-On Windows, the CLI stores credentials in `%USERPROFILE%\.config\cbrain\credentials.json`. The file inherits Windows folder permissions. Keep the folder private to your account.
-
-Credentials are stored as UTF-8 JSON in `~/.config/cbrain/credentials.json`. If the file contains invalid JSON or cannot be decoded as UTF-8, run `cbrain logout` to remove it, then log in again. Existing single-session credential files remain supported. Creating a named session upgrades the file to a named-session map while preserving the original credentials as `default`.
-
-Log in interactively to the default session:
-
-```bash
-cbrain login
-```
-
-Create or use named sessions:
-
-```bash
-cbrain login --session prod --username alice --server https://cbrain.example.org
-cbrain session list
-cbrain switch_session prod
-cbrain whoami
-cbrain --session default whoami
-```
-
-Passwords are prompted for without echo. For non-interactive use, set `CBRAIN_PASSWORD` for the login process instead of placing a password in command-line arguments.
-
-Logout behavior is deliberate:
-
-```bash
-cbrain logout                    # log out every saved session
-cbrain logout --session prod     # log out only prod
-cbrain --session prod logout     # equivalent explicit-session form
-```
-
-Project selection is stored independently for each named session. The repository-root `switch_session` executable is a convenience wrapper for `cbrain switch_session`.
 
 ## Command Examples
 
@@ -314,7 +235,7 @@ semgrep scan --config p/default --config p/security-audit --metrics=off .
 
 Unit tests, Linux smoke tests, pre-commit and server-backed captures run on pull requests and pushes to `main` or tags. Open a draft PR for early feedback on a feature branch. Pushing to that branch updates the PR checks without starting a second set of runs.
 
-[Pre-commit](.pre-commit-config.yaml) checks Markdown links, whitespace, YAML and Python linting and formatting. Run `pre-commit run markdown-link-check --all-files` to check links locally. [CodeQL](.github/workflows/codeql.yaml) scans Python on pushes to `main`, pull requests targeting `main` and a weekly schedule. [Dependabot](.github/dependabot.yml) checks pinned GitHub Actions and Python dependencies weekly.
+[Pre-commit](.pre-commit-config.yaml) checks Markdown links, whitespace, YAML and Python linting and formatting. Run `pre-commit run markdown-link-check --all-files` to check links locally. CI also [checks the generated command reference](CONTRIBUTING.md#document-cli-changes). [CodeQL](.github/workflows/codeql.yaml) scans Python on pushes to `main`, pull requests targeting `main` and a weekly schedule. [Dependabot](.github/dependabot.yml) checks pinned GitHub Actions and Python dependencies weekly.
 
 ### Tests
 
