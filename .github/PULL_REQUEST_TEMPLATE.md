@@ -19,4 +19,5 @@ contributors may need a maintainer to approve the run. -->
 - [ ] I checked the diff for credentials, session data and private information.
 - [ ] I ran the relevant tests and pre-commit checks or explained any gaps above.
 - [ ] For behavior changes, I added regression tests and checked plain text, `--json` and `--jsonl` where supported.
+- [ ] For CLI changes, I updated the usage guide and regenerated the command reference as needed.
 - [ ] I documented any compatibility changes and reviewed any capture fixture changes.
