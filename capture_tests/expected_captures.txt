@@ -1298,24 +1298,25 @@ Stderr:
 ############################
 Command: cbrain --json  tool-config show 19
 Status: 1
-Stdout: 117 bytes
+Stdout: 75 bytes
 Stderr: 0 bytes
 
 Stdout:
-Authentication error (401): Unauthorized
-Error: Session expired or invalid. Run 'cbrain logout' then 'cbrain login'.
+{
+  "error": "Authentication error (401): Unauthorized",
+  "status": 401
+}
 Stderr:
 (No output)
 
 ############################
 Command: cbrain --jsonl tool-config show 19
 Status: 1
-Stdout: 117 bytes
+Stdout: 66 bytes
 Stderr: 0 bytes
 
 Stdout:
-Authentication error (401): Unauthorized
-Error: Session expired or invalid. Run 'cbrain logout' then 'cbrain login'.
+{"error":"Authentication error (401): Unauthorized","status":401}
 Stderr:
 (No output)
 

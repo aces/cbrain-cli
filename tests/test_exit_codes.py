@@ -247,3 +247,40 @@ def test_unknown_session_error_is_structured(monkeypatch, creds_file, capsys, fl
     result = run_main(monkeypatch, ["cbrain", flag, "--session", "ghost", "task", "list"])
     assert result == 1
     assert _parse_stdout(capsys.readouterr().out, flag) == {"error": "Session 'ghost' not found."}
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+@pytest.mark.parametrize(
+    "code,reason,body,expected",
+    [
+        (401, "Unauthorized", b"", "Authentication error (401): Unauthorized"),
+        (403, "Forbidden", b"", "Access forbidden (403): Forbidden"),
+        (422, "Unprocessable", b'{"message": "bad name"}', "Validation error (422): bad name"),
+        (
+            500,
+            "Internal Server Error",
+            b"<header><h1>Oops</h1></header><h2>It broke</h2>",
+            "Server error (500): Oops - It broke",
+        ),
+    ],
+)
+def test_http_error_is_structured_with_status(
+    monkeypatch, capsys, fake_credentials, flag, code, reason, body, expected
+):
+    error = HTTPError(URL, code, reason, {}, io.BytesIO(body))
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(side_effect=error))
+    result = run_main(monkeypatch, ["cbrain", flag, "task", "list"])
+    assert result == 1
+    assert _parse_stdout(capsys.readouterr().out, flag) == {"error": expected, "status": code}
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_missing_project_error_keeps_http_status(monkeypatch, capsys, fake_credentials, flag):
+    error = HTTPError(URL, 404, "Not Found", {}, io.BytesIO(b""))
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(side_effect=error))
+    result = run_main(monkeypatch, ["cbrain", flag, "project", "show", "10"])
+    assert result == 1
+    assert _parse_stdout(capsys.readouterr().out, flag) == {
+        "error": "Project with ID 10 not found",
+        "status": 404,
+    }

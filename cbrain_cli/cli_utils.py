@@ -205,7 +205,7 @@ def is_authenticated(args=None):
     return True
 
 
-def report_error(args, message, text_lines=None):
+def report_error(args, message, text_lines=None, status=None):
     """
     Report an error as ``{"error": message}`` with --json/--jsonl, otherwise as text.
 
@@ -217,8 +217,13 @@ def report_error(args, message, text_lines=None):
         The error message used in JSON output.
     text_lines : list of str, optional
         Lines printed in text mode. Defaults to ``[message]``.
+    status : int, optional
+        HTTP status code, added to JSON output as ``status`` when available.
     """
-    if output_json(args, {"error": message}):
+    data = {"error": message}
+    if status is not None:
+        data["status"] = status
+    if output_json(args, data):
         return
     for line in text_lines or [message]:
         print(line)
@@ -284,6 +289,85 @@ def url_error_message(error, server_url=None):
     return message, [message]
 
 
+def http_error_message(error):
+    """
+    Describe an HTTPError, using the server's own message when the body has one.
+
+    Returns
+    -------
+    tuple of (str, list of str)
+        The error message for JSON output, and the lines printed in text mode.
+    """
+    status_description = get_status_code_description(error.code)
+    message = f"{status_description}: {error.reason}"
+
+    if error.code == 401:
+        return message, [
+            message,
+            "Error: Session expired or invalid. Run 'cbrain logout' then 'cbrain login'.",
+        ]
+    if error.code in (400, 404, 422, 500):
+        # Try to extract specific error message from response
+        try:
+            # Check if the error response has already been read
+            if hasattr(error, "read"):
+                error_response = error.read().decode("utf-8")
+            elif hasattr(error, "response") and hasattr(error.response, "read"):
+                error_response = error.response.read().decode("utf-8")
+            else:
+                error_response = ""
+
+            # Try to parse as JSON first (for 422 validation errors)
+            try:
+                error_data = json.loads(error_response)
+                if isinstance(error_data, dict):
+                    # Look for common error message fields
+                    error_msg = str(
+                        error_data.get("message")
+                        or error_data.get("error")
+                        or error_data.get("notice")
+                        or error_data
+                    )
+                    # Check if this looks like a password change redirect
+                    if "change_password" in error_msg:
+                        error_msg = (
+                            "Account requires a password change. Please log into the web portal."
+                        )
+                    message = f"{status_description}: {error_msg}"
+                    return message, [message]
+            except json.JSONDecodeError:
+                # Not JSON, try HTML parsing
+                pass
+
+            # Extract header h1 and h2 content from HTML
+            header_pattern = r"<header>\s*<h1>(.*?)</h1>\s*</header>"
+            header_match = re.search(header_pattern, error_response, re.DOTALL)
+            h2_match = re.search(r"<h2>(.*?)</h2>", error_response)
+
+            error_parts = []
+
+            if header_match:
+                header_text = header_match.group(1).strip()
+                # Decode HTML entities
+                header_text = header_text.replace("&#39;", "'").replace("&quot;", '"')
+                error_parts.append(header_text)
+
+            if h2_match:
+                h2_text = h2_match.group(1).strip()
+                # Decode HTML entities
+                h2_text = h2_text.replace("&#39;", "'").replace("&quot;", '"')
+                # Remove SQL WHERE clause details
+                h2_text = re.sub(r"\s*\[WHERE.*?\]", "", h2_text)
+                error_parts.append(h2_text)
+
+            if error_parts:
+                message = f"{status_description}: " + " - ".join(error_parts)
+        except Exception:
+            # Unreadable body: keep the status and reason.
+            pass
+    return message, [message]
+
+
 def handle_connection_error(error, server_url=None):
     """
     Handle connection errors with informative messages including server URL.
@@ -301,76 +385,9 @@ def handle_connection_error(error, server_url=None):
         Prints appropriate error messages
     """
     if isinstance(error, urllib.error.HTTPError):
-        status_description = get_status_code_description(error.code)
-
-        if error.code == 401:
-            print(f"{status_description}: {error.reason}")
-            print("Error: Session expired or invalid. Run 'cbrain logout' then 'cbrain login'.")
-        elif error.code in (400, 404, 422, 500):
-            # Try to extract specific error message from response
-            try:
-                # Check if the error response has already been read
-                if hasattr(error, "read"):
-                    error_response = error.read().decode("utf-8")
-                elif hasattr(error, "response") and hasattr(error.response, "read"):
-                    error_response = error.response.read().decode("utf-8")
-                else:
-                    error_response = ""
-
-                # Try to parse as JSON first (for 422 validation errors)
-                try:
-                    error_data = json.loads(error_response)
-                    if isinstance(error_data, dict):
-                        # Look for common error message fields
-                        error_msg = str(
-                            error_data.get("message")
-                            or error_data.get("error")
-                            or error_data.get("notice")
-                            or error_data
-                        )
-                        # Check if this looks like a password change redirect
-                        if "change_password" in error_msg:
-                            print(
-                                f"{status_description}: Account requires "
-                                "a password change. "
-                                "Please log into the web portal."
-                            )
-                            return
-                        print(f"{status_description}: {error_msg}")
-                        return
-                except json.JSONDecodeError:
-                    # Not JSON, try HTML parsing
-                    pass
-
-                # Extract header h1 and h2 content from HTML
-                header_pattern = r"<header>\s*<h1>(.*?)</h1>\s*</header>"
-                header_match = re.search(header_pattern, error_response, re.DOTALL)
-                h2_match = re.search(r"<h2>(.*?)</h2>", error_response)
-
-                error_parts = []
-
-                if header_match:
-                    header_text = header_match.group(1).strip()
-                    # Decode HTML entities
-                    header_text = header_text.replace("&#39;", "'").replace("&quot;", '"')
-                    error_parts.append(header_text)
-
-                if h2_match:
-                    h2_text = h2_match.group(1).strip()
-                    # Decode HTML entities
-                    h2_text = h2_text.replace("&#39;", "'").replace("&quot;", '"')
-                    # Remove SQL WHERE clause details
-                    h2_text = re.sub(r"\s*\[WHERE.*?\]", "", h2_text)
-                    error_parts.append(h2_text)
-
-                if error_parts:
-                    print(f"{status_description}: " + " - ".join(error_parts))
-                else:
-                    print(f"{status_description}: {error.reason}")
-            except Exception:
-                print(f"{status_description}: {error.reason}")
-        else:
-            print(f"{status_description}: {error.reason}")
+        _, text_lines = http_error_message(error)
+        for line in text_lines:
+            print(line)
     elif isinstance(error, urllib.error.URLError):
         _, text_lines = url_error_message(error, server_url)
         for line in text_lines:
@@ -405,12 +422,14 @@ def handle_errors(func):
             return 1
         except CliApiError as e:
             if isinstance(e.__cause__, urllib.error.HTTPError):
-                handle_connection_error(e.__cause__)
+                message, text_lines = http_error_message(e.__cause__)
+                report_error(cli_args, message, text_lines, e.__cause__.code)
             else:
-                print(f"Error: {e}")
+                report_error(cli_args, str(e), [f"Error: {e}"], e.status)
             return 1
         except urllib.error.HTTPError as e:
-            handle_connection_error(e)
+            message, text_lines = http_error_message(e)
+            report_error(cli_args, message, text_lines, e.code)
             return 1
         except urllib.error.URLError as e:
             message, text_lines = url_error_message(e)
