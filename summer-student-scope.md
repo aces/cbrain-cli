@@ -1,6 +1,6 @@
-# Summer Student Project Scope
+# Summer Student Project Scope (completed)
 
-This is the 3-month project brief. The detailed technical backlog is in `plan.md`; use this document to understand what is in scope for the summer and how to prioritize it.
+This historical brief records the original three-month project. For current priorities, see the [backlog](plan.md). If you're looking for a first contribution, start with the [contributor guide](CONTRIBUTING.md).
 
 The goal is not to rewrite the CLI. The goal is to fix the highest-impact correctness issues, add development guardrails, and establish one clean pattern that future contributors can continue.
 

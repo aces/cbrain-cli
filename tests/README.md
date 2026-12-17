@@ -13,7 +13,7 @@ The installed CLI smoke tests cover help and missing credentials. The planned te
 using an isolated `HOME` and a lightweight fake HTTP server. Those tests should
 cover behavior that crosses parser, dispatch, credential persistence, HTTP,
 stdout/stderr, and exit-code boundaries without paying the setup cost of the
-live CBRAIN capture suite. See `plan.md` item 30.
+live CBRAIN capture suite. See [item 30](../plan.md#30-add-a-lightweight-cli-integration-test-layer).
 
 Alongside the test modules, __conftest.py__ provides shared helpers and pytest
 fixtures used across the suite.
@@ -46,7 +46,7 @@ More options are available via `pytest --help`.
 
 CI runs the full suite on Ubuntu with Python 3.11–3.15 and on Windows with Python 3.11 and 3.15. On macOS, Python 3.11 runs on Intel (`macos-26-intel`) and Python 3.15 runs on Apple Silicon (`macos-latest`). Server-backed captures run on Ubuntu.
 
-For additional Linux coverage, CI installs the package in Rocky Linux 9 and Alpine Linux containers with Python 3.12. Both run `tests/test_installed_cli.py::test_installed_cli` from the same suite. It runs the installed command outside the checkout with a temporary home, checks help output, and verifies JSON and JSONL errors and exit codes when credentials are missing.
+For additional Linux coverage, CI installs the package in Rocky Linux 9 and Alpine Linux containers with Python 3.12. If a Docker Hub pull fails, CI retries the pull from `mirror.gcr.io`. A failed test still fails the job. Both containers run `tests/test_installed_cli.py::test_installed_cli` from the same suite. It runs the installed command outside the checkout with a temporary home, checks help output, and verifies JSON and JSONL errors and exit codes when credentials are missing.
 
 To reproduce the Ubuntu Python matrix locally with `uv`, run this from the repository root:
 
@@ -88,7 +88,7 @@ Fixtures:
 - `test_data_providers.py` — list, show (ID fallback), `is-alive`, `delete-unregistered-files`
 - `test_files.py` — list (filters), show, upload, copy, move, delete, missing-arg validation
 - `test_projects.py` — list, show, switch, unswitch, stale group cleanup
-- `test_remote_resources.py` — list, show, empty list, missing ID
+- `test_remote_resources.py` — list and show request paths, response handling, empty lists, missing IDs, HTTP 403/500 and formatter output (see [PR #90](https://github.com/aces/cbrain-cli/pull/90))
 - `test_tags.py` — list, show, create, update, delete, missing-arg validation
 - `test_tasks.py` — list (`bourreau-id` filter), show, operation
 - `test_tool_configs.py` — list, show, Boutiques descriptor, missing ID
@@ -110,7 +110,7 @@ Fixtures:
 - `test_cbrain_client.py` — URL normalization, allowed schemes and redirects, timeouts, GET/POST/DELETE, query params, multipart, HTTP errors
 - `test_cli_utils_output.py` — tables, JSONL, `version_info`, `confirm_destructive`
 - `test_config.py` — UTF-8 credential load/save, permissions, corrupt JSON, undecodable files
-- `test_exit_codes.py` — mapped exit codes for HTTP, URL, validation, interrupt, unexpected errors
+- `test_exit_codes.py` — exit codes for HTTP, URL, validation, interrupt and unexpected errors, plus JSON and JSONL error messages and integer HTTP status codes
 - `test_sessions.py` — default and named login/logout, session listing and switching, backward-compatible credentials, and file cleanup
 - `test_users.py` — `user_details` / `whoami`, including named-session and login-then-whoami flows
 

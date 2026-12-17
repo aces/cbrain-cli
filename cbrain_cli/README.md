@@ -39,6 +39,16 @@ Define shared paths in [endpoints.py](endpoints.py). Both [sessions.py](sessions
 
 Use `CbrainClient` for new API calls. `from_credentials()` loads credentials at command time. The client accepts only HTTP and HTTPS URLs, including redirect destinations.
 
+## HTTP errors
+
+For commands wrapped by `handle_errors`, `cli_utils.py` uses `report_error` to write HTTP errors to stdout in JSON and JSONL modes. Preserve the HTTP status when translating an exception into a more specific message. For example, a missing project in JSONL mode produces one line and exits with code 1.
+
+```json
+{"error":"Project with ID 10 not found","status":404}
+```
+
+Keep plain-text messages and exit codes stable. See [exit-code tests](../tests/test_exit_codes.py) for examples. Read timeouts and some command-level validation and response failures still print plain text.
+
 ## Golden Rules ✨
 
 * **Data never prints** — validate and return objects only.

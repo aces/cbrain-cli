@@ -1,5 +1,17 @@
 # Contributing to CBRAIN CLI
 
+Welcome! You can start with a question, a documentation fix or a regression test. You don't need a CBRAIN account, a local server or a GSoC placement to contribute.
+
+## Find a first task
+
+- Browse [open issues](https://github.com/aces/cbrain-cli/issues) and [pull requests](https://github.com/aces/cbrain-cli/pulls). For larger changes, leave a short comment describing what you want to try so others can help coordinate.
+- If you're unsure where to start, [open an issue](https://github.com/aces/cbrain-cli/issues/new/choose) describing what interests you. A question or a small example is enough.
+- For API work, pick one operation from the [v8 checklist](plan.md#complete-cbrain-v8-api-coverage). Follow [PR #90](https://github.com/aces/cbrain-cli/pull/90) to test current behavior with mocked responses. Leave the box open until the behavior is verified against v8 and the passing tests are linked.
+
+Please follow our [code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately using the [ACE lab security policy](https://github.com/aces/.github/blob/master/SECURITY.md).
+
+## Workflow
+
 We use one integration branch, `aces/cbrain-cli:main`. Contributors and maintainers work on short-lived branches in personal forks and open pull requests against that branch. Use this workflow for documentation changes too.
 
 ## Set up a checkout
@@ -62,7 +74,9 @@ Open a draft PR on GitHub from `YOUR-USERNAME:docs/update-examples` to `aces:mai
 gh pr create --draft --repo aces/cbrain-cli --base main --head YOUR-USERNAME:docs/update-examples
 ```
 
-Describe the change, link related issues and list the tests you ran. Push further commits to the same branch to update the PR. Opening or updating the PR runs upstream CI. A feature-branch push alone does not trigger the full suite.
+Describe the change and link related issues. Tell us which checks you ran and where you need help. If you don't have a local CBRAIN server, say so and let CI run the capture tests.
+
+Push further commits to the same branch to update the PR. Opening or updating the PR triggers upstream CI. A feature-branch push alone does not trigger the full suite. If GitHub asks for approval to run workflows on your first contribution, a maintainer will review the changes and approve the run. You don't need to resubmit.
 
 Mark the PR ready for review when the work is complete. Maintainers review the diff and check pre-commit, CodeQL, the platform matrix, Linux smoke tests and [server-backed captures](capture_tests/README.md) before merging into `main`. Check the post-merge run on upstream `main` as well.
 

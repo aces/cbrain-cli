@@ -2,7 +2,7 @@
 
 Capture tests are end-to-end output regression tests for the `cbrain` command. They complement the unit suite: use unit tests for parsing, validation, request construction, client behavior, handler contracts, and formatters; use capture tests when live-server compatibility or user-visible terminal output matters.
 
-This layer intentionally provides a strong but slower signal: CI provisions MariaDB, checks out and boots the CBRAIN Rails server, migrates and seeds its test database, runs the CLI transcript, and compares the result. The project plans to add faster subprocess-level tests with a fake HTTP server for most cross-layer behavior while retaining a focused set of these live-server checks. See `plan.md` item 30.
+This layer intentionally provides a strong but slower signal: CI provisions MariaDB, checks out and boots the CBRAIN Rails server, migrates and seeds its test database, runs the CLI transcript, and compares the result. The project plans to add faster subprocess-level tests with a fake HTTP server for most cross-layer behavior while retaining a focused set of these live-server checks. Keep the current suite through v8 development. [Item 30](../plan.md#30-add-a-lightweight-cli-integration-test-layer) schedules a review of duplicate coverage once all 46 operations have tests.
 
 ## How They Work
 
@@ -11,7 +11,7 @@ This layer intentionally provides a strong but slower signal: CI provisions Mari
 3. `run_and_diff_captures` normalizes variable timestamps and compares the result with `expected_captures.txt`.
 4. A difference fails the test and produces `git_captures.diff`.
 
-The [GitHub Actions capture workflow](../.github/workflows/capture_tests.yaml) provisions a seeded CBRAIN test server, runs the capture suite, and uploads the diff artifact when present. The actions are pinned by commit SHA. The CBRAIN server checkout follows the current default branch of `aces/cbrain`, so a passing run is also the repository's live-server compatibility signal.
+The [GitHub Actions capture workflow](../.github/workflows/capture_tests.yaml) provisions a seeded CBRAIN test server, runs the capture suite, and uploads the diff artifact when present. CI pulls `mirror.gcr.io/library/mariadb:latest` directly because the database service starts before workflow steps run. If the pull fails during container initialization, the CLI tests have not started. The actions are pinned by commit SHA. The CBRAIN server checkout follows the current default branch of `aces/cbrain`, so a passing run is also the repository's live-server compatibility signal.
 
 ## Seeded provider deletion
 
@@ -43,7 +43,7 @@ cd capture_tests
 
 After a successful transcript, run `python check_provider_deletion.py` from the same directory only if the server meets the conditions above.
 
-If output changed intentionally, review the generated diff carefully before updating `expected_captures.txt`. Do not update the fixture merely to make CI green.
+On a mismatch, the script **overwrites `expected_captures.txt` locally** to generate the diff. Start with a clean fixture, inspect `git diff -- expected_captures.txt` and keep only intentional changes.
 
 Each command in `cbrain_cli_commands` should protect a specific compatibility contract or regression. Prefer a focused unit or lightweight integration test when a behavior does not require the live CBRAIN server or a golden terminal transcript.
 
