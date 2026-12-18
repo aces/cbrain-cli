@@ -1,10 +1,13 @@
 import json
+import urllib.error
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from cbrain_cli.cli_utils import CliValidationError
+from cbrain_cli.cli_utils import CliApiError, CliValidationError
 from cbrain_cli.data.tasks import list_tasks, show_task
-from tests.conftest import install_auth, make_args
+from cbrain_cli.formatter.tasks_fmt import print_task_data, print_task_details
+from tests.conftest import URL, install_auth, make_args, parse_json_output
 
 
 @pytest.fixture(autouse=True)
@@ -123,3 +126,148 @@ def test_operation_task_optional_flags(capture_urlopen):
         "archive_dp_id": 15,
         "nozip": True,
     }
+
+
+# Focused tests for `task list` and `task show` (mocked HTTP, current server behavior)
+
+TASK = {
+    "id": 2,
+    "type": "BoutiquesTask::Diagnostics",
+    "status": "Completed",
+    "user_id": 3,
+    "group_id": 4,
+    "bourreau_id": 7,
+    "tool_config_id": 11,
+    "batch_id": 5,
+}
+
+
+def _http_error(code, reason):
+    return urllib.error.HTTPError(URL, code, reason, {}, None)
+
+
+# GET /tasks
+
+
+def test_list_tasks_sends_get_tasks(capture_urlopen):
+    configure, captured = capture_urlopen
+    configure([TASK])
+
+    result = list_tasks(make_task_args())
+
+    assert captured["method"] == "GET"
+    assert urlsplit(captured["url"]).path == "/tasks"
+    assert captured["data"] is None
+    assert captured["headers"].get("Authorization") == "Bearer test-token"
+    assert result == [TASK]
+
+
+def test_list_tasks_sends_filter_and_pagination_together(capture_urlopen):
+    configure, captured = capture_urlopen
+    configure([])
+    args = make_task_args(filter_name="bourreau_id", bourreau_id=7, page=2, per_page=50)
+
+    list_tasks(args)
+
+    query = parse_qs(urlsplit(captured["url"]).query)
+    assert query == {"bourreau_id": ["7"], "page": ["2"], "per_page": ["50"]}
+
+
+def test_list_tasks_server_error_raises(capture_urlopen):
+    configure, _ = capture_urlopen
+    configure(side_effect=_http_error(500, "Internal Server Error"))
+
+    with pytest.raises(CliApiError) as exc_info:
+        list_tasks(make_task_args())
+
+    assert exc_info.value.status == 500
+    assert isinstance(exc_info.value.__cause__, urllib.error.HTTPError)
+
+
+def test_print_task_data_text(capsys):
+    print_task_data([TASK], make_task_args())
+
+    out = capsys.readouterr().out
+    assert "Completed" in out
+    assert "Diagnostics" in out
+    assert "BoutiquesTask::" not in out
+    assert "Total: 1 task(s)" in out
+
+
+def test_print_task_data_empty_text(capsys):
+    print_task_data([], make_task_args())
+
+    assert "No tasks found." in capsys.readouterr().out
+
+
+def test_print_task_data_json(capsys):
+    print_task_data([TASK], make_task_args(json=True))
+
+    assert parse_json_output(capsys) == [TASK]
+
+
+def test_print_task_data_jsonl(capsys):
+    other = {**TASK, "id": 3, "status": "Failed"}
+    print_task_data([TASK, other], make_task_args(jsonl=True))
+
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert [json.loads(line) for line in lines] == [TASK, other]
+
+
+# GET /tasks/{id}
+
+
+def test_show_task_sends_requested_id(capture_urlopen):
+    configure, captured = capture_urlopen
+    configure(TASK)
+
+    result = show_task(make_task_args(task=2))
+
+    assert captured["method"] == "GET"
+    assert urlsplit(captured["url"]).path == "/tasks/2"
+    assert result == TASK
+    assert result["status"] == "Completed"
+
+
+def test_show_task_missing_raises(capture_urlopen):
+    configure, _ = capture_urlopen
+    configure(side_effect=_http_error(404, "Not Found"))
+
+    with pytest.raises(CliApiError) as exc_info:
+        show_task(make_task_args(task=999))
+
+    assert exc_info.value.status == 404
+    assert isinstance(exc_info.value.__cause__, urllib.error.HTTPError)
+
+
+def test_show_task_inaccessible_raises(capture_urlopen):
+    configure, _ = capture_urlopen
+    configure(side_effect=_http_error(403, "Forbidden"))
+
+    with pytest.raises(CliApiError) as exc_info:
+        show_task(make_task_args(task=99))
+
+    assert exc_info.value.status == 403
+    assert isinstance(exc_info.value.__cause__, urllib.error.HTTPError)
+
+
+def test_print_task_details_text(capsys):
+    print_task_details(TASK, make_task_args())
+
+    out = capsys.readouterr().out
+    assert "OWNERSHIP & ASSIGNMENT" in out
+    assert "Completed" in out
+    assert "BoutiquesTask::Diagnostics" in out
+
+
+def test_print_task_details_json(capsys):
+    print_task_details(TASK, make_task_args(json=True))
+
+    assert parse_json_output(capsys) == TASK
+
+
+def test_print_task_details_jsonl(capsys):
+    print_task_details(TASK, make_task_args(jsonl=True))
+
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert [json.loads(line) for line in lines] == [TASK]
