@@ -133,7 +133,7 @@ HTTP errors also include the response code as an integer `status`:
 {"error":"Authentication error (401): Unauthorized","status":401}
 ```
 
-In these modes, `login` writes its prompts to stderr so they do not mix with the error object. `logout` still prints plain text and returns `0` when the server request fails, because it removes the local session either way. Do not assume every error includes an HTTP status field.
+In these modes, `login` writes its prompts to stderr so they do not mix with the error object. `logout` is not fully covered yet. If the server returns an HTTP error or cannot be reached, it removes the local session, prints plain text and returns `0`. If reading the response times out, it keeps the local session, writes an error object and returns `1`. Do not assume every error includes an HTTP status field.
 
 ## Troubleshooting
 
