@@ -396,6 +396,39 @@ def handle_connection_error(error, server_url=None, args=None):
         report_error(args, f"Connection error: {error}")
 
 
+def describe_error(error):
+    """
+    Describe an exception raised by a command.
+
+    Returns
+    -------
+    tuple of (str, list of str, int or None)
+        The error message for JSON output, the lines printed in text mode, and
+        the HTTP status when available.
+    """
+    if isinstance(error, json.JSONDecodeError):
+        message = "Invalid response from server"
+        return message, [f"Failed: {message}"], None
+    if isinstance(error, KeyboardInterrupt):
+        message = "Operation cancelled"
+        return message, [f"\n{message}"], None
+    if isinstance(error, (CliValidationError, CliResponseError)):
+        return str(error), [f"Error: {error}"], None
+    if isinstance(error, CliApiError):
+        if isinstance(error.__cause__, urllib.error.HTTPError):
+            return (*http_error_message(error.__cause__), error.__cause__.code)
+        return str(error), [f"Error: {error}"], error.status
+    if isinstance(error, urllib.error.HTTPError):
+        return (*http_error_message(error), error.code)
+    if isinstance(error, urllib.error.URLError):
+        return (*url_error_message(error), None)
+    if isinstance(error, TimeoutError):
+        return (*url_error_message(urllib.error.URLError(error)), None)
+    # Includes unreadable or unexpected server responses.
+    message = f"Operation failed: {error}"
+    return message, [message], None
+
+
 def handle_errors(func):
     """
     Decorator to handle common errors for all CLI commands.
@@ -408,42 +441,10 @@ def handle_errors(func):
 
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
-        cli_args = args[0] if args else None
         try:
             return func(*args, **kwargs)
-        except json.JSONDecodeError:
-            message = "Invalid response from server"
-            report_error(cli_args, message, [f"Failed: {message}"])
-            return 1
-        except KeyboardInterrupt:
-            message = "Operation cancelled"
-            report_error(cli_args, message, [f"\n{message}"])
-            return 1
-        except (CliValidationError, CliResponseError) as e:
-            report_error(cli_args, str(e), [f"Error: {e}"])
-            return 1
-        except CliApiError as e:
-            if isinstance(e.__cause__, urllib.error.HTTPError):
-                message, text_lines = http_error_message(e.__cause__)
-                report_error(cli_args, message, text_lines, e.__cause__.code)
-            else:
-                report_error(cli_args, str(e), [f"Error: {e}"], e.status)
-            return 1
-        except urllib.error.HTTPError as e:
-            message, text_lines = http_error_message(e)
-            report_error(cli_args, message, text_lines, e.code)
-            return 1
-        except urllib.error.URLError as e:
-            message, text_lines = url_error_message(e)
-            report_error(cli_args, message, text_lines)
-            return 1
-        except TimeoutError as e:
-            message, text_lines = url_error_message(urllib.error.URLError(e))
-            report_error(cli_args, message, text_lines)
-            return 1
-        except Exception as e:
-            # Includes unreadable or unexpected server responses.
-            report_error(cli_args, f"Operation failed: {e}")
+        except (Exception, KeyboardInterrupt) as e:
+            report_error(args[0] if args else None, *describe_error(e))
             return 1
 
     return wrapper
