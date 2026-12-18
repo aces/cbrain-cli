@@ -187,8 +187,8 @@ def test_handle_errors_keyboard_interrupt(capsys):
     def boom(_args):
         raise KeyboardInterrupt
 
-    assert handle_errors(boom)(MagicMock()) == 1
-    assert "cancelled" in capsys.readouterr().out
+    assert handle_errors(boom)(make_args()) == 1
+    assert capsys.readouterr().out == "\nOperation cancelled\n"
 
 
 def test_handle_errors_unexpected_exception(capsys):

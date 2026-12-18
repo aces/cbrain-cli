@@ -368,7 +368,7 @@ def http_error_message(error):
     return message, [message]
 
 
-def handle_connection_error(error, server_url=None):
+def handle_connection_error(error, server_url=None, args=None):
     """
     Handle connection errors with informative messages including server URL.
 
@@ -378,6 +378,8 @@ def handle_connection_error(error, server_url=None):
         The connection error that occurred
     server_url : str, optional
         Server URL for errors before credentials exist (e.g. during login)
+    args : argparse.Namespace, optional
+        Parsed CLI arguments; their json/jsonl flags select the output format
 
     Returns
     -------
@@ -385,15 +387,13 @@ def handle_connection_error(error, server_url=None):
         Prints appropriate error messages
     """
     if isinstance(error, urllib.error.HTTPError):
-        _, text_lines = http_error_message(error)
-        for line in text_lines:
-            print(line)
+        message, text_lines = http_error_message(error)
+        report_error(args, message, text_lines, error.code)
     elif isinstance(error, urllib.error.URLError):
-        _, text_lines = url_error_message(error, server_url)
-        for line in text_lines:
-            print(line)
+        message, text_lines = url_error_message(error, server_url)
+        report_error(args, message, text_lines)
     else:
-        print(f"Connection error: {str(error)}")
+        report_error(args, f"Connection error: {error}")
 
 
 def handle_errors(func):
@@ -416,7 +416,8 @@ def handle_errors(func):
             report_error(cli_args, message, [f"Failed: {message}"])
             return 1
         except KeyboardInterrupt:
-            print("\nOperation cancelled")
+            message = "Operation cancelled"
+            report_error(cli_args, message, [f"\n{message}"])
             return 1
         except (CliValidationError, CliResponseError) as e:
             report_error(cli_args, str(e), [f"Error: {e}"])

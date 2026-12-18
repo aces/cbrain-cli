@@ -1,6 +1,7 @@
 import datetime
 import getpass
 import os
+import sys
 import urllib.error
 
 from cbrain_cli import cli_utils, endpoints
@@ -10,6 +11,7 @@ from cbrain_cli.cli_utils import (
     CliApiError,
     CliValidationError,
     handle_connection_error,
+    report_error,
 )
 from cbrain_cli.config import (
     ACTIVE_SESSION_KEY,
@@ -19,6 +21,20 @@ from cbrain_cli.config import (
     resolve_session_credentials,
 )
 
+
+def _json_mode(args):
+    """Return True with --json or --jsonl."""
+    return getattr(args, "json", False) or getattr(args, "jsonl", False)
+
+
+def _prompt(args, text):
+    """Ask for a login value, keeping the prompt off stdout in JSON modes."""
+    if _json_mode(args):
+        print(text, end="", file=sys.stderr, flush=True)
+        return input()
+    return input(text)
+
+
 # MARK: Switch Session
 
 
@@ -26,22 +42,23 @@ def switch_session(args):
     """Switch the default session used by bare commands."""
     target = getattr(args, "session_target", None)
     if not target:
-        print("Usage: cbrain switch_session <session_name>")
+        report_error(args, "Usage: cbrain switch_session <session_name>")
         return 1
 
     if not cbrain_config.CREDENTIALS_FILE.exists():
-        print("No saved sessions. Use 'cbrain login' to create one.")
+        report_error(args, "No saved sessions. Use 'cbrain login' to create one.")
         return 1
 
     all_creds = cbrain_config.load_credentials()
     if all_creds is None:
-        print(f"Error: credentials file is corrupted ({cbrain_config.CREDENTIALS_FILE}).")
+        message = f"credentials file is corrupted ({cbrain_config.CREDENTIALS_FILE})."
+        report_error(args, message, [f"Error: {message}"])
         return 1
 
     sessions = get_named_sessions(all_creds)
     if target not in sessions:
         available = ", ".join(sessions) or "(none)"
-        print(f"Session '{target}' not found. Available sessions: {available}")
+        report_error(args, f"Session '{target}' not found. Available sessions: {available}")
         return 1
 
     # Promote flat file to named map so _active_session can live alongside entries.
@@ -66,7 +83,8 @@ def list_sessions(args):
 
     all_creds = cbrain_config.load_credentials()
     if all_creds is None:
-        print(f"Error: credentials file is corrupted ({cbrain_config.CREDENTIALS_FILE}).")
+        message = f"credentials file is corrupted ({cbrain_config.CREDENTIALS_FILE})."
+        report_error(args, message, [f"Error: {message}"])
         return 1
 
     active = (
@@ -133,28 +151,32 @@ def create_session(args):
                     ).get(endpoints.SESSION)
                 except CliApiError as e:
                     if e.status == 401:
-                        print("Saved session expired. Please log in again.")
-                    elif e.status >= 500:
-                        print(f"Server returned HTTP {e.status} during session check.")
-                        print("The server may be temporarily unavailable. Try again later.")
-                        return 1
+                        print(
+                            "Saved session expired. Please log in again.",
+                            file=sys.stderr if _json_mode(args) else None,
+                        )
                     else:
-                        print(f"Server returned HTTP {e.status} during session check.")
-                        print("Use 'cbrain logout' to reset local credentials.")
+                        message = f"Server returned HTTP {e.status} during session check."
+                        if e.status >= 500:
+                            hint = "The server may be temporarily unavailable. Try again later."
+                        else:
+                            hint = "Use 'cbrain logout' to reset local credentials."
+                        report_error(args, message, [message, hint], e.status)
                         return 1
                 except urllib.error.URLError:
-                    print(f"Cannot reach CBRAIN server at {existing['cbrain_url']}.")
-                    print("Check your connection. Use 'cbrain logout' to reset local credentials.")
+                    message = f"Cannot reach CBRAIN server at {existing['cbrain_url']}."
+                    hint = "Check your connection. Use 'cbrain logout' to reset local credentials."
+                    report_error(args, message, [message, hint])
                     return 1
                 else:
                     label = f" to session '{target_session}'" if target_session != "default" else ""
-                    print(f"Already logged in{label}. Use 'cbrain logout' to logout.")
+                    report_error(args, f"Already logged in{label}. Use 'cbrain logout' to logout.")
                     return 1
 
     cbrain_url = getattr(args, "server", None)
     if cbrain_url is None:
         cbrain_url = (
-            input("Enter CBRAIN server base URL [default: localhost:3000]: ").strip()
+            _prompt(args, "Enter CBRAIN server base URL [default: localhost:3000]: ").strip()
             or DEFAULT_BASE_URL
         )
     else:
@@ -164,7 +186,7 @@ def create_session(args):
 
     username = getattr(args, "username", None)
     if username is None:
-        username = input("Enter CBRAIN username: ").strip()
+        username = _prompt(args, "Enter CBRAIN username: ").strip()
     else:
         username = str(username).strip()
     if not username:
@@ -184,19 +206,24 @@ def create_session(args):
         )
     except CliApiError as e:
         if e.status == 401:
-            print("Authentication error (401): Unauthorized")
-            print("Error: Login failed. Check username and password.")
+            message = "Login failed. Check username and password."
+            report_error(
+                args,
+                message,
+                ["Authentication error (401): Unauthorized", f"Error: {message}"],
+                e.status,
+            )
             return 1
         raise
     except urllib.error.URLError as e:
-        handle_connection_error(e, server_url=cbrain_url)
+        handle_connection_error(e, server_url=cbrain_url, args=args)
         return 1
 
     cbrain_api_token = response_data.get("cbrain_api_token")
     cbrain_user_id = response_data.get("user_id")
 
     if not cbrain_api_token:
-        print("Login failed: No API token received")
+        report_error(args, "Login failed: No API token received")
         return 1
 
     credentials = {
