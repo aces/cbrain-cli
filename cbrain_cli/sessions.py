@@ -10,7 +10,9 @@ from cbrain_cli.cli_utils import (
     CbrainClient,
     CliApiError,
     CliValidationError,
+    describe_error,
     handle_connection_error,
+    output_json,
     report_error,
 )
 from cbrain_cli.config import (
@@ -254,6 +256,60 @@ def create_session(args):
 
 # MARK: Logout
 
+REMOTE_UNCONFIRMED = "Remote logout could not be confirmed."
+
+
+def _save_remaining_sessions(all_creds):
+    """Save the sessions still in all_creds, or delete the file when none are left."""
+    remaining = get_named_sessions(all_creds)
+    if not remaining:
+        cbrain_config.CREDENTIALS_FILE.unlink(missing_ok=True)
+        return
+    if all_creds.get(ACTIVE_SESSION_KEY) not in remaining:
+        all_creds[ACTIVE_SESSION_KEY] = next(iter(remaining))
+    cbrain_config.save_credentials(all_creds)
+
+
+def _remote_logout(s_name, creds, flat, sole):
+    """
+    Ask the server to end one session.
+
+    Returns
+    -------
+    tuple of (dict, str)
+        The JSON fields describing the result, and the line printed in text mode.
+    """
+    unconfirmed = {"remote": "unconfirmed", "warning": REMOTE_UNCONFIRMED}
+    try:
+        _, status = CbrainClient(
+            creds["cbrain_url"], creds["api_token"], creds.get("user_id")
+        ).send("DELETE", endpoints.SESSION)
+    except CliApiError as e:
+        if e.status == 401:
+            text = (
+                "Session already expired on server."
+                if flat
+                else f"Session '{s_name}' already expired on server."
+            )
+            return {"remote": "expired", "status": e.status}, text
+        target = "" if flat else f" for '{s_name}'"
+        return (
+            {**unconfirmed, "status": e.status},
+            f"Logout request failed{target}: HTTP {e.status}",
+        )
+    except urllib.error.URLError as e:
+        target = "" if flat else f" for '{s_name}'"
+        return unconfirmed, f"Network error during logout{target}: {e}"
+
+    if status != 200:
+        text = "Logout failed" if flat else f"Logout failed for session '{s_name}'."
+        return {**unconfirmed, "status": status}, text
+    account = "" if flat or sole else f" as {creds.get('username', s_name)}"
+    return (
+        {"remote": "confirmed", "status": status},
+        f"Successfully logged out from CBRAIN server{account}.",
+    )
+
 
 def logout_session(args):
     """
@@ -261,16 +317,34 @@ def logout_session(args):
 
     Without ``--session``: logout all sessions (or the single flat session).
     With ``--session <name>``: logout only that session.
+
+    With --json/--jsonl, print one result per session instead of text.
     """
+    json_mode = _json_mode(args)
+
+    def say(text):
+        if not json_mode:
+            print(text)
+
+    not_logged_in = "Not logged in. Use 'cbrain login' to login first."
     if not cbrain_config.CREDENTIALS_FILE.exists():
-        print("Not logged in. Use 'cbrain login' to login first.")
+        say(not_logged_in)
+        output_json(args, {"local_removed": False, "warning": not_logged_in})
         return 0
 
     all_creds = cbrain_config.load_credentials()
     if all_creds is None:
-        print("Invalid credentials file. Removing local session.")
+        say("Invalid credentials file. Removing local session.")
         cbrain_config.CREDENTIALS_FILE.unlink(missing_ok=True)
-        print(f"Local session removed from {cbrain_config.CREDENTIALS_FILE}")
+        say(f"Local session removed from {cbrain_config.CREDENTIALS_FILE}")
+        output_json(
+            args,
+            {
+                "local_removed": True,
+                "remote": "unconfirmed",
+                "warning": f"Invalid credentials file. {REMOTE_UNCONFIRMED}",
+            },
+        )
         return 0
 
     sessions = get_named_sessions(all_creds)
@@ -279,84 +353,68 @@ def logout_session(args):
     target = getattr(args, "session", None) or (
         cli_utils.session_name if cli_utils.session_specified else None
     )
-    if target:
-        sessions_to_logout = [target]
-    else:
-        sessions_to_logout = list(sessions)
+    sessions_to_logout = [target] if target else list(sessions)
 
     if not sessions_to_logout:
-        print("Not logged in. Use 'cbrain login' to login first.")
+        say(not_logged_in)
+        output_json(args, {"local_removed": False, "warning": not_logged_in})
         return 0
 
+    sole = not target and len(sessions_to_logout) == 1
+    results = []
+    exit_code = 0
     for s_name in sessions_to_logout:
-        creds = sessions.get(s_name, {})
-        s_url, s_token = creds.get("cbrain_url"), creds.get("api_token")
-
-        if not s_url or not s_token:
-            if s_name in sessions:
-                print(f"Invalid credentials for session '{s_name}'. Removing local session.")
-                if flat:
-                    cbrain_config.CREDENTIALS_FILE.unlink(missing_ok=True)
-                    print(f"Local session removed from {cbrain_config.CREDENTIALS_FILE}")
-                    return 0
-                all_creds.pop(s_name, None)
-            elif target:
-                print(f"Not logged in to session '{s_name}'.")
-            elif len(sessions_to_logout) == 1:
-                print("Not logged in. Use 'cbrain login' to login first.")
-                if flat:
-                    cbrain_config.CREDENTIALS_FILE.unlink(missing_ok=True)
-                    print(f"Local session removed from {cbrain_config.CREDENTIALS_FILE}")
-                    return 0
+        result = {"session": s_name, "local_removed": False}
+        results.append(result)
+        if s_name not in sessions:
+            message = f"Not logged in to session '{s_name}'."
+            say(message)
+            result["warning"] = message
+            if not flat:
+                _save_remaining_sessions(all_creds)
             continue
 
-        display_name = creds.get("username", s_name)
+        creds = sessions[s_name]
         try:
-            _, status = CbrainClient(s_url, s_token, creds.get("user_id")).send(
-                "DELETE", endpoints.SESSION
-            )
-            if status == 200:
-                if flat or not target and len(sessions_to_logout) == 1:
-                    print("Successfully logged out from CBRAIN server.")
-                else:
-                    print(f"Successfully logged out from CBRAIN server as {display_name}.")
-            else:
-                print(f"Logout failed for session '{s_name}'." if not flat else "Logout failed")
-        except CliApiError as e:
-            if e.status == 401:
-                print(
-                    "Session already expired on server."
+            if creds.get("cbrain_url") and creds.get("api_token"):
+                fields, text = _remote_logout(s_name, creds, flat, sole)
+                removed = (
+                    f"Local session removed from {cbrain_config.CREDENTIALS_FILE}"
                     if flat
-                    else f"Session '{s_name}' already expired on server."
+                    else f"Local session '{s_name}' removed from {cbrain_config.CREDENTIALS_FILE}."
                 )
             else:
-                print(
-                    f"Logout request failed: HTTP {e.status}"
-                    if flat
-                    else f"Logout request failed for '{s_name}': HTTP {e.status}"
+                invalid = f"Invalid credentials for session '{s_name}'."
+                fields = {"remote": "unconfirmed", "warning": f"{invalid} {REMOTE_UNCONFIRMED}"}
+                text = f"{invalid} Removing local session."
+                removed = (
+                    f"Local session removed from {cbrain_config.CREDENTIALS_FILE}" if flat else None
                 )
-        except urllib.error.URLError as e:
-            print(
-                f"Network error during logout: {e}"
-                if flat
-                else f"Network error during logout for '{s_name}': {e}"
-            )
+            say(text)
+            result.update(fields)
 
-        if flat:
-            if cbrain_config.CREDENTIALS_FILE.exists():
-                cbrain_config.CREDENTIALS_FILE.unlink()
-                print(f"Local session removed from {cbrain_config.CREDENTIALS_FILE}")
-            return 0
+            # Save each removal before reporting it, so a later failure cannot undo it.
+            if flat:
+                cbrain_config.CREDENTIALS_FILE.unlink(missing_ok=True)
+            else:
+                all_creds.pop(s_name)
+                _save_remaining_sessions(all_creds)
+            result["local_removed"] = True
+            if removed:
+                say(removed)
+        except (Exception, KeyboardInterrupt) as e:
+            if not json_mode:
+                raise
+            # Keep the results of earlier sessions; later ones are not attempted.
+            message, _, status = describe_error(e)
+            result.setdefault("remote", "unconfirmed")
+            # An unusable token can be quoted in the error, e.g. "Invalid header value".
+            token = str(creds.get("api_token") or "").strip()
+            result["error"] = message.replace(token, "[hidden]") if token else message
+            if status is not None:
+                result["status"] = status
+            exit_code = 1
+            break
 
-        all_creds.pop(s_name, None)
-        print(f"Local session '{s_name}' removed from {cbrain_config.CREDENTIALS_FILE}.")
-
-    if not flat:
-        remaining = get_named_sessions(all_creds)
-        if not remaining:
-            cbrain_config.CREDENTIALS_FILE.unlink(missing_ok=True)
-        else:
-            if all_creds.get(ACTIVE_SESSION_KEY) not in remaining:
-                all_creds[ACTIVE_SESSION_KEY] = next(iter(remaining))
-            cbrain_config.save_credentials(all_creds)
-    return 0
+    output_json(args, results if len(sessions_to_logout) > 1 else results[0])
+    return exit_code

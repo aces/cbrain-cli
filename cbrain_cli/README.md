@@ -47,7 +47,7 @@ For commands wrapped by `handle_errors`, `cli_utils.py` uses `report_error` to w
 {"error":"Project with ID 10 not found","status":404}
 ```
 
-Keep plain-text messages and exit codes stable. See [exit-code tests](../tests/test_exit_codes.py) for examples. `logout` still prints HTTP and connection errors as plain text, removes the local session and exits `0`. A timeout while reading the response goes through `handle_errors` instead, which keeps the local session and exits `1`.
+Keep plain-text messages and exit codes stable. See [exit-code tests](../tests/test_exit_codes.py) for examples. `logout` reports one result per session instead; see [JSON output](../docs/usage.md#use-output-in-scripts).
 
 ## Golden Rules ✨
 

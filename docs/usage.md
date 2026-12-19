@@ -133,7 +133,19 @@ HTTP errors also include the response code as an integer `status`:
 {"error":"Authentication error (401): Unauthorized","status":401}
 ```
 
-In these modes, `login` writes its prompts to stderr so they do not mix with the error object. `logout` is not fully covered yet. If the server returns an HTTP error or cannot be reached, it removes the local session, prints plain text and returns `0`. If reading the response times out, it keeps the local session, writes an error object and returns `1`. Do not assume every error includes an HTTP status field.
+In these modes, `login` writes its prompts to stderr so they do not mix with the error object. Do not assume every error includes an HTTP status field.
+
+`logout` writes one result per session in these modes: a single object for one session, or an array (`--json`) or one record per line (`--jsonl`) for several. For example, when the server returns HTTP 503:
+
+```json
+{"session":"lab","local_removed":true,"remote":"unconfirmed","warning":"Remote logout could not be confirmed.","status":503}
+```
+
+- `local_removed` is `true` only after the saved session has been removed.
+- `remote` is `confirmed`, `expired` (the server had already ended the session) or `unconfirmed`. It is omitted when there was no saved session to log out of.
+- `status` is the HTTP status, when the server sent one.
+
+A `warning` does not change the exit code, which stays `0`. If logout stops early, for example when reading the response times out, the last record has an `error`, the exit code is `1`, and that session and any later ones stay saved.
 
 ## Troubleshooting
 
