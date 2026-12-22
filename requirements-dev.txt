@@ -44,5 +44,5 @@ pyyaml==6.0.5
     # via pre-commit
 ruff==0.17.7
     # via cbrain-cli (pyproject.toml)
-virtualenv==21.18.1
+virtualenv==21.19.0
     # via pre-commit
