@@ -38,7 +38,7 @@ pytest==9.2.0
     #   pytest-cov
 pytest-cov==7.1.0
     # via cbrain-cli (pyproject.toml)
-python-discovery==1.9.14
+python-discovery==1.9.15
     # via virtualenv
 pyyaml==6.0.5
     # via pre-commit
