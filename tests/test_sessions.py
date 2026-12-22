@@ -764,9 +764,13 @@ def test_logout_reports_removal_only_after_it_succeeds(
 ):
     _save_named_sessions(sessions_creds_file, "lab", "prod")
     monkeypatch.setattr(CbrainClient, "send", Mock(return_value=({}, 200)))
-    monkeypatch.setattr(
-        "cbrain_cli.config.save_credentials", Mock(side_effect=OSError("disk full"))
-    )
+    original = sessions_creds_file.read_text()
+
+    def fail_while_writing(data, f, **kwargs):
+        f.write('{"partial": ')
+        raise OSError("disk full")
+
+    monkeypatch.setattr("cbrain_cli.config.json.dump", fail_while_writing)
 
     code, results = _run_json_logout(monkeypatch, capsys, flag)
 
@@ -779,6 +783,10 @@ def test_logout_reports_removal_only_after_it_succeeds(
             "status": 200,
             "error": "Operation failed: disk full",
         }
+    ]
+    assert sessions_creds_file.read_text() == original
+    assert [path.name for path in sessions_creds_file.parent.iterdir()] == [
+        sessions_creds_file.name
     ]
 
 

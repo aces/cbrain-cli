@@ -4,6 +4,7 @@ CBRAIN CLI Configuration
 
 import json
 import os
+import tempfile
 from pathlib import Path
 
 # Default settings.
@@ -142,37 +143,36 @@ def update_active_credentials(updates=None, remove_keys=None, session_name=None)
 def save_credentials(credentials):
     """
     Save credentials to the session file.
+
+    Write a user-private temporary file in the same directory, then replace the
+    original only after a complete write, so a failure leaves the old file intact.
     """
     CREDENTIALS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    # Follow a symlinked credentials file so the link itself is kept.
+    target = os.path.realpath(CREDENTIALS_FILE)
 
-    is_posix = os.name == "posix"
+    # Preserve restrictive permissions when updating.
+    mode = DEFAULT_CREDENTIALS_MODE
+    if os.name == "posix" and os.path.exists(target):
+        existing = os.stat(target).st_mode & 0o777
+        if existing & 0o077 == 0 and existing & 0o600 == 0o600:
+            mode = existing
 
-    if is_posix:
-        # Preserve restrictive permissions when updating.
-        if CREDENTIALS_FILE.exists():
-            existing = CREDENTIALS_FILE.stat().st_mode & 0o777
-            if existing & 0o077 == 0 and existing & 0o600 == 0o600:
-                mode = existing
-            else:
-                mode = DEFAULT_CREDENTIALS_MODE
-            if not os.access(CREDENTIALS_FILE, os.W_OK):
-                os.chmod(CREDENTIALS_FILE, mode | 0o200)
-            if mode != existing:
-                os.chmod(CREDENTIALS_FILE, mode)
-        else:
-            mode = DEFAULT_CREDENTIALS_MODE
-
-        # Create with user-private permissions where supported.
-        fd = os.open(CREDENTIALS_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump(credentials, f, indent=2)
-        finally:
-            try:
-                os.chmod(CREDENTIALS_FILE, mode)
-            except OSError:
-                pass
-    else:
-        # Non-POSIX: skip permission handling.
-        with open(CREDENTIALS_FILE, "w", encoding="utf-8") as f:
+    # mkstemp creates the file readable and writable only by its owner.
+    fd, temporary = tempfile.mkstemp(
+        dir=os.path.dirname(target), prefix=".credentials-", suffix=".tmp"
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            if os.name == "posix":
+                os.chmod(temporary, mode)
             json.dump(credentials, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporary, target)
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise

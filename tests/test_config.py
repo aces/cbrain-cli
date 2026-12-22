@@ -85,6 +85,41 @@ def test_save_credentials_preserves_restrictive_permissions(creds_file):
     assert load_credentials() == {"key": "updated"}
 
 
+@pytest.mark.parametrize("error", [OSError("disk full"), KeyboardInterrupt()])
+def test_save_credentials_failure_keeps_existing_file(creds_file, monkeypatch, error):
+    original = json.dumps(sample_credentials())
+    creds_file.write_text(original)
+
+    def fail_while_writing(data, f, **kwargs):
+        f.write('{"partial": ')
+        f.flush()
+        raise error
+
+    monkeypatch.setattr("cbrain_cli.config.json.dump", fail_while_writing)
+
+    with pytest.raises(type(error)):
+        save_credentials({"key": "new"})
+
+    assert creds_file.read_text() == original
+    assert sorted(path.name for path in creds_file.parent.iterdir()) == [CREDS_FILE]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX symlinks and permissions")
+def test_save_credentials_keeps_symlink_and_private_mode(tmp_path, monkeypatch):
+    real = tmp_path / "real.json"
+    real.write_text("{}")
+    os.chmod(real, 0o600)
+    link = tmp_path / CREDS_FILE
+    link.symlink_to(real)
+    patch_credentials_file(monkeypatch, link)
+
+    save_credentials({"key": "value"})
+
+    assert link.is_symlink()
+    assert json.loads(real.read_text()) == {"key": "value"}
+    assert (real.stat().st_mode & 0o777) == 0o600
+
+
 def test_save_credentials_non_posix_branch(monkeypatch, creds_file):
     monkeypatch.setattr("os.name", "nt")
     save_credentials({"key": "value"})
