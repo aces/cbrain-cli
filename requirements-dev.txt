@@ -8,7 +8,7 @@ coverage==7.18.0
     # via pytest-cov
 distlib==0.4.5
     # via virtualenv
-filelock==4.6.1
+filelock==4.7.0
     # via
     #   python-discovery
     #   virtualenv
