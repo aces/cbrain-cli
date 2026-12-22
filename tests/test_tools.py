@@ -1,11 +1,14 @@
 import json
+import urllib.error
 from unittest.mock import MagicMock
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
 from cbrain_cli.cli_utils import CliApiError, CliValidationError
 from cbrain_cli.data.tools import list_tools, show_tool
-from tests.conftest import install_auth, make_args
+from cbrain_cli.formatter.tools_fmt import print_tool_details, print_tools_list
+from tests.conftest import URL, install_auth, make_args, parse_json_output
 
 
 @pytest.fixture(autouse=True)
@@ -137,3 +140,102 @@ def test_show_tool_keeps_paging_while_pages_add_new_tools(monkeypatch):
     result = show_tool(make_args(id=99))
     assert result["name"] == "Target"
     assert mock_urlopen.call_count == 3
+
+
+# plan.md item 27, CBRAIN v8 checklist: GET /tools
+
+TOOL = {
+    "id": 3,
+    "name": "MyTool",
+    "user_id": 1,
+    "group_id": 2,
+    "category": "scientific tool",
+    "description": "Does science",
+    "url": "https://example.org/mytool",
+}
+
+
+def _page(items):
+    page = MagicMock()
+    page.__enter__.return_value.read.return_value = json.dumps(items).encode()
+    page.__exit__.return_value = False
+    return page
+
+
+def test_list_tools_sends_get_tools(capture_urlopen):
+    configure, captured = capture_urlopen
+    configure([TOOL])
+
+    result = list_tools(make_args(page=2, per_page=10))
+
+    url = urlparse(captured["url"])
+    assert captured["method"] == "GET"
+    assert url.path == "/tools"
+    assert parse_qs(url.query) == {"page": ["2"], "per_page": ["10"]}
+    assert captured["data"] is None
+    assert result == [TOOL]
+
+
+def test_list_tools_server_error_raises(capture_urlopen):
+    configure, _ = capture_urlopen
+    configure(side_effect=urllib.error.HTTPError(URL, 500, "Internal Server Error", {}, None))
+
+    with pytest.raises(CliApiError) as exc_info:
+        list_tools(make_args())
+
+    assert exc_info.value.status == 500
+
+
+def test_show_tool_second_request_asks_for_page_two(monkeypatch):
+    first = [{"id": i, "name": f"T{i}"} for i in range(100, 120)]
+    mock_open = MagicMock(side_effect=[_page(first), _page([TOOL])])
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", mock_open)
+
+    result = show_tool(make_args(id=3))
+
+    urls = [urlparse(call.args[0].full_url) for call in mock_open.call_args_list]
+    assert [url.path for url in urls] == ["/tools", "/tools"]
+    assert [parse_qs(url.query)["page"] for url in urls] == [["1"], ["2"]]
+    assert result == TOOL
+
+
+def test_print_tools_list_text(capsys):
+    print_tools_list([TOOL], make_args())
+
+    out = capsys.readouterr().out
+    assert "Found 1 tools:" in out
+    assert "MyTool" in out
+
+
+def test_print_tools_list_empty_text(capsys):
+    print_tools_list([], make_args())
+
+    assert "No tools found." in capsys.readouterr().out
+
+
+def test_print_tools_list_json(capsys):
+    print_tools_list([TOOL], make_args(json=True))
+
+    assert parse_json_output(capsys) == [TOOL]
+
+
+def test_print_tools_list_jsonl(capsys):
+    other = {**TOOL, "id": 4, "name": "Other"}
+    print_tools_list([TOOL, other], make_args(jsonl=True))
+
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert [json.loads(line) for line in lines] == [TOOL, other]
+
+
+def test_print_tool_details_text(capsys):
+    print_tool_details(TOOL, make_args())
+
+    out = capsys.readouterr().out
+    assert "TOOL DETAILS" in out
+    assert "MyTool" in out
+
+
+def test_print_tool_details_json(capsys):
+    print_tool_details(TOOL, make_args(json=True))
+
+    assert parse_json_output(capsys) == TOOL
