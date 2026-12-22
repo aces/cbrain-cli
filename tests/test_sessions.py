@@ -575,3 +575,229 @@ def test_ctrl_c_during_request_is_structured(monkeypatch, capsys, fake_credentia
     monkeypatch.setattr(CbrainClient, "get", Mock(side_effect=KeyboardInterrupt))
     error, _ = _run_json_error(monkeypatch, capsys, flag, ["task", "list"])
     assert error == {"error": "Operation cancelled"}
+
+
+# MARK: Structured logout
+
+
+UNCONFIRMED = "Remote logout could not be confirmed."
+
+
+def _run_json_logout(monkeypatch, capsys, flag, *extra):
+    """Run logout in a JSON mode; return the exit code and results as a list."""
+    monkeypatch.setattr("cbrain_cli.cli_utils.session_name", "default")
+    monkeypatch.setattr("cbrain_cli.cli_utils.session_specified", False)
+    code = run_main(monkeypatch, ["cbrain", flag, "logout", *extra])
+    out = capsys.readouterr().out
+    assert "token" not in out
+    if flag == "--jsonl":
+        return code, [json.loads(line) for line in out.splitlines()]
+    data = json.loads(out)
+    return code, data if isinstance(data, list) else [data]
+
+
+def _save_named_sessions(path, *names):
+    sessions = {name: sample_credentials(username=f"{name}-user") for name in names}
+    path.write_text(json.dumps({**sessions, ACTIVE_SESSION_KEY: names[0]}))
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+@pytest.mark.parametrize("named", [False, True], ids=["legacy", "named"])
+@pytest.mark.parametrize(
+    ("send", "expected"),
+    [
+        ({"return_value": ({}, 200)}, {"remote": "confirmed", "status": 200}),
+        (
+            {"return_value": ({}, 202)},
+            {"remote": "unconfirmed", "status": 202, "warning": UNCONFIRMED},
+        ),
+        (
+            {"side_effect": CliApiError("Unauthorized", status=401)},
+            {"remote": "expired", "status": 401},
+        ),
+        (
+            {"side_effect": CliApiError("Unavailable", status=503)},
+            {"remote": "unconfirmed", "status": 503, "warning": UNCONFIRMED},
+        ),
+        (
+            {"side_effect": urllib.error.URLError("offline")},
+            {"remote": "unconfirmed", "warning": UNCONFIRMED},
+        ),
+    ],
+    ids=["confirmed", "unexpected-status", "expired", "http-error", "network-error"],
+)
+def test_logout_result_is_structured(
+    sessions_creds_file, monkeypatch, capsys, flag, named, send, expected
+):
+    if named:
+        _save_named_sessions(sessions_creds_file, "lab")
+    else:
+        sessions_creds_file.write_text(json.dumps(sample_credentials()))
+    monkeypatch.setattr(CbrainClient, "send", Mock(**send))
+
+    code, results = _run_json_logout(monkeypatch, capsys, flag)
+
+    assert code == 0
+    session = "lab" if named else "default"
+    assert results == [{"session": session, "local_removed": True, **expected}]
+    assert not sessions_creds_file.exists()
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+@pytest.mark.parametrize(
+    ("content", "extra", "expected", "file_kept"),
+    [
+        (
+            None,
+            [],
+            {
+                "local_removed": False,
+                "warning": "Not logged in. Use 'cbrain login' to login first.",
+            },
+            False,
+        ),
+        (
+            "{}",
+            [],
+            {
+                "local_removed": False,
+                "warning": "Not logged in. Use 'cbrain login' to login first.",
+            },
+            True,
+        ),
+        (
+            "{",
+            [],
+            {
+                "local_removed": True,
+                "remote": "unconfirmed",
+                "warning": f"Invalid credentials file. {UNCONFIRMED}",
+            },
+            False,
+        ),
+        (
+            '{"lab": {}}',
+            ["--session", "missing"],
+            {
+                "session": "missing",
+                "local_removed": False,
+                "warning": "Not logged in to session 'missing'.",
+            },
+            True,
+        ),
+        (
+            '{"lab": {}}',
+            ["--session", "lab"],
+            {
+                "session": "lab",
+                "local_removed": True,
+                "remote": "unconfirmed",
+                "warning": f"Invalid credentials for session 'lab'. {UNCONFIRMED}",
+            },
+            False,
+        ),
+    ],
+    ids=["no-file", "empty-file", "corrupt-file", "missing-session", "invalid-session"],
+)
+def test_logout_without_usable_credentials_is_structured(
+    sessions_creds_file, monkeypatch, capsys, flag, content, extra, expected, file_kept
+):
+    if content is not None:
+        sessions_creds_file.write_text(content)
+    send = Mock()
+    monkeypatch.setattr(CbrainClient, "send", send)
+
+    code, results = _run_json_logout(monkeypatch, capsys, flag, *extra)
+
+    assert (code, results) == (0, [expected])
+    assert sessions_creds_file.exists() is file_kept
+    send.assert_not_called()
+
+
+def test_logout_several_sessions_prints_array_or_records(sessions_creds_file, monkeypatch, capsys):
+    for flag in ("--json", "--jsonl"):
+        _save_named_sessions(sessions_creds_file, "lab", "prod")
+        outcomes = [({}, 200), CliApiError("Unavailable", status=503)]
+        monkeypatch.setattr(CbrainClient, "send", Mock(side_effect=outcomes))
+        code, results = _run_json_logout(monkeypatch, capsys, flag)
+        assert code == 0
+        assert [(r["session"], r["local_removed"], r["remote"]) for r in results] == [
+            ("lab", True, "confirmed"),
+            ("prod", True, "unconfirmed"),
+        ]
+        assert not sessions_creds_file.exists()
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+@pytest.mark.parametrize(
+    ("failure", "message"),
+    [
+        (TimeoutError("timed out"), "Request timed out"),
+        (KeyboardInterrupt(), "Operation cancelled"),
+        (json.JSONDecodeError("bad", "", 0), "Invalid response from server"),
+        (ValueError("Invalid header value b'Bearer test-token\\n'"), "b'Bearer [hidden]"),
+    ],
+    ids=["timeout", "ctrl-c", "invalid-response", "unusable-token"],
+)
+def test_logout_stopped_early_keeps_earlier_results(
+    sessions_creds_file, monkeypatch, capsys, flag, failure, message
+):
+    _save_named_sessions(sessions_creds_file, "lab", "prod", "test")
+    monkeypatch.setattr(CbrainClient, "send", Mock(side_effect=[({}, 200), failure]))
+
+    code, results = _run_json_logout(monkeypatch, capsys, flag)
+
+    assert code == 1
+    assert [(r["session"], r["local_removed"], r["remote"]) for r in results] == [
+        ("lab", True, "confirmed"),
+        ("prod", False, "unconfirmed"),
+    ]
+    assert message in results[1]["error"]
+    saved = json.loads(sessions_creds_file.read_text())
+    assert set(saved) == {"prod", "test", ACTIVE_SESSION_KEY}
+    assert saved[ACTIVE_SESSION_KEY] == "prod"
+
+
+@pytest.mark.parametrize("flag", ["--json", "--jsonl"])
+def test_logout_reports_removal_only_after_it_succeeds(
+    sessions_creds_file, monkeypatch, capsys, flag
+):
+    _save_named_sessions(sessions_creds_file, "lab", "prod")
+    monkeypatch.setattr(CbrainClient, "send", Mock(return_value=({}, 200)))
+    original = sessions_creds_file.read_text()
+
+    def fail_while_writing(data, f, **kwargs):
+        f.write('{"partial": ')
+        raise OSError("disk full")
+
+    monkeypatch.setattr("cbrain_cli.config.json.dump", fail_while_writing)
+
+    code, results = _run_json_logout(monkeypatch, capsys, flag)
+
+    assert code == 1
+    assert results == [
+        {
+            "session": "lab",
+            "local_removed": False,
+            "remote": "confirmed",
+            "status": 200,
+            "error": "Operation failed: disk full",
+        }
+    ]
+    assert sessions_creds_file.read_text() == original
+    assert [path.name for path in sessions_creds_file.parent.iterdir()] == [
+        sessions_creds_file.name
+    ]
+
+
+def test_logout_text_timeout_keeps_earlier_removal(sessions_creds_file, monkeypatch, capsys):
+    _save_named_sessions(sessions_creds_file, "lab", "prod")
+    outcomes = [({}, 200), TimeoutError("timed out")]
+    monkeypatch.setattr(CbrainClient, "send", Mock(side_effect=outcomes))
+
+    assert run_main(monkeypatch, ["cbrain", "logout"]) == 1
+
+    out = capsys.readouterr().out
+    assert "Local session 'lab' removed" in out
+    assert "Local session 'prod' removed" not in out
+    assert set(json.loads(sessions_creds_file.read_text())) == {"prod", ACTIVE_SESSION_KEY}
