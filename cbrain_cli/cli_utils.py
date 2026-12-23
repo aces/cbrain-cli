@@ -275,7 +275,8 @@ def url_error_message(error, server_url=None):
             "Check your connection or set CBRAIN_TIMEOUT env var."
         )
         return message, [f"Error: {message}"]
-    if "Connection refused" in str(error):
+    # The refused message differs by platform, so check the type as well.
+    if isinstance(error.reason, ConnectionRefusedError) or "Connection refused" in str(error):
         url = server_url or CbrainClient.from_credentials().base_url
         if url:
             message = f"Cannot connect to CBRAIN server at {url}"

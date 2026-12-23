@@ -56,6 +56,14 @@ def test_handle_connection_error_url_error_connection_refused(fake_credentials, 
     assert "Cannot connect to CBRAIN server" in capsys.readouterr().out
 
 
+def test_handle_connection_error_connection_refused_on_windows(fake_credentials, capsys):
+    refused = ConnectionRefusedError(
+        10061, "No connection could be made because the target machine actively refused it"
+    )
+    handle_connection_error(URLError(refused))
+    assert f"Cannot connect to CBRAIN server at {URL}" in capsys.readouterr().out
+
+
 def test_handle_connection_error_url_error_uses_explicit_server_url(capsys):
     handle_connection_error(URLError("Connection refused"), server_url="http://127.0.0.1:59999")
     assert "127.0.0.1:59999" in capsys.readouterr().out
