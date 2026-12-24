@@ -83,7 +83,7 @@ def print_tag_operation_result(
     args : argparse.Namespace, optional
         Command line arguments, including the --json flag
     """
-    if args is not None and not success:
+    if args is not None:
         structured = {
             "operation": operation,
             "success": success,
