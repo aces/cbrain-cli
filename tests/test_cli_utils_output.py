@@ -140,3 +140,30 @@ def test_confirm_destructive_tty_eof(monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", boom)
     assert confirm_destructive(MagicMock(yes=False, json=False, jsonl=False), "Delete?") is False
     assert "Aborted." in capsys.readouterr().out
+
+
+def _description_lines(capsys, description, **kwargs):
+    dynamic_table_print(
+        [{"description": description}],
+        ["description"],
+        ["D"],
+        wrap_columns=["description"],
+        max_total_width=12,
+        **kwargs,
+    )
+    return capsys.readouterr().out.splitlines()[2:]
+
+
+def test_dynamic_table_print_keeps_text_on_continuation_lines(capsys):
+    lines = _description_lines(capsys, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", max_row_lines=3)
+    assert lines == ["ABCDEFGHIJKL", "  MNOPQRSTUV", "  WXYZ"]
+
+
+def test_dynamic_table_print_marks_text_beyond_row_limit(capsys):
+    lines = _description_lines(capsys, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", max_row_lines=2)
+    assert lines == ["ABCDEFGHIJKL", "  MNOPQRS..."]
+
+
+def test_dynamic_table_print_indents_later_paragraphs(capsys):
+    lines = _description_lines(capsys, "First\nABCDEFGHIJKL")
+    assert lines == ["First", "  ABCDEFGHIJ", "  KL"]
