@@ -156,6 +156,7 @@ A `warning` does not change the exit code, which stays `0`. If logout stops earl
 | Shell cannot find `cbrain` | Activate the virtual environment where you installed the CLI and run `cbrain --help`. |
 | Wrong account or missing data | Check `cbrain session list`, `cbrain whoami` and `cbrain project show`. Verify the server and access permissions. |
 | HTTP 401 | Check the session name. Log out of just that session and log in again. |
+| HTTP 403 | Read the reason after the status, if shown. If license agreements are unsigned, sign in to the CBRAIN web portal and sign them. |
 | Credentials file is unreadable JSON | Use `cbrain logout` to remove the invalid file, then log in again. This clears all saved sessions. |
 | Request times out | Check server availability. The default timeout is 30 seconds. For a slow read, try `CBRAIN_TIMEOUT=60 cbrain task list` in a POSIX shell. Check server state before repeating a write. |
 
