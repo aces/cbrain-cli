@@ -239,3 +239,11 @@ def test_print_tool_details_json(capsys):
     print_tool_details(TOOL, make_args(json=True))
 
     assert parse_json_output(capsys) == TOOL
+
+
+def test_print_tool_details_jsonl(capsys):
+    print_tool_details(TOOL, make_args(jsonl=True))
+
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert len(lines) == 1
+    assert json.loads(lines[0]) == TOOL
