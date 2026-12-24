@@ -264,6 +264,12 @@ def test_unknown_session_error_is_structured(monkeypatch, creds_file, capsys, fl
     [
         (401, "Unauthorized", b"", "Authentication error (401): Unauthorized"),
         (403, "Forbidden", b"", "Access forbidden (403): Forbidden"),
+        (
+            403,
+            "Forbidden",
+            b'{"error": "Some license agreements are not signed."}',
+            "Access forbidden (403): Some license agreements are not signed.",
+        ),
         (422, "Unprocessable", b'{"message": "bad name"}', "Validation error (422): bad name"),
         (
             500,
@@ -281,6 +287,17 @@ def test_http_error_is_structured_with_status(
     result = run_main(monkeypatch, ["cbrain", flag, "task", "list"])
     assert result == 1
     assert _parse_stdout(capsys.readouterr().out, flag) == {"error": expected, "status": code}
+
+
+def test_forbidden_error_shows_server_reason_in_text(monkeypatch, capsys, fake_credentials):
+    body = b'{"error": "Some license agreements are not signed."}'
+    error = HTTPError(URL, 403, "Forbidden", {}, io.BytesIO(body))
+    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", MagicMock(side_effect=error))
+    result = run_main(monkeypatch, ["cbrain", "task", "list"])
+    assert result == 1
+    assert capsys.readouterr().out == (
+        "Access forbidden (403): Some license agreements are not signed.\n"
+    )
 
 
 @pytest.mark.parametrize("flag", ["--json", "--jsonl"])

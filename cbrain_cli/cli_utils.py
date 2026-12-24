@@ -307,7 +307,7 @@ def http_error_message(error):
             message,
             "Error: Session expired or invalid. Run 'cbrain logout' then 'cbrain login'.",
         ]
-    if error.code in (400, 404, 422, 500):
+    if error.code in (400, 403, 404, 422, 500):
         # Try to extract specific error message from response
         try:
             # Check if the error response has already been read
