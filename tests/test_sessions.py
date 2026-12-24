@@ -96,7 +96,7 @@ def test_create_session_success_saves_credentials(monkeypatch, sessions_creds_fi
     )
     result = create_session(argparse.Namespace())
     assert result == 0
-    assert sessions_creds_file.exists()
+    assert json.loads(sessions_creds_file.read_text())["api_token"] == "tok123"
 
 
 def test_logout_session_not_logged_in(sessions_creds_file, capsys):
@@ -186,6 +186,58 @@ def test_create_session_uses_default_url(monkeypatch, sessions_creds_file):
     )
     result = create_session(argparse.Namespace())
     assert result == 0
+
+
+@pytest.mark.parametrize(
+    "names",
+    [("prod", "lab"), ("prod", "default"), ("default",)],
+    ids=["add-default", "renew-default", "renew-named-default-only"],
+)
+def test_plain_login_preserves_named_sessions(sessions_creds_file, monkeypatch, names):
+    sessions = {name: sample_credentials(api_token=f"{name}-token") for name in names}
+    sessions[ACTIVE_SESSION_KEY] = names[0]
+    sessions_creds_file.write_text(json.dumps(sessions))
+
+    probe = Mock(side_effect=CliApiError("Unauthorized", status=401))
+    monkeypatch.setattr(CbrainClient, "get", probe)
+    monkeypatch.setattr(
+        CbrainClient, "post_form", Mock(return_value={"cbrain_api_token": "newtok", "user_id": 1})
+    )
+    monkeypatch.setenv("CBRAIN_PASSWORD", "secret")
+
+    result = run_main(
+        monkeypatch, ["cbrain", "login", "--server", "http://localhost:3000", "--username", "bob"]
+    )
+
+    assert result == 0
+    saved = json.loads(sessions_creds_file.read_text())
+    for name in names:
+        if name != "default":
+            assert saved[name] == sessions[name]
+    assert saved["default"]["api_token"] == "newtok"
+    assert saved[ACTIVE_SESSION_KEY] == "default"
+    assert probe.called == ("default" in names)
+
+
+def test_plain_login_keeps_flat_file_when_renewing(sessions_creds_file, monkeypatch):
+    sessions_creds_file.write_text(json.dumps(sample_credentials(api_token="expired")))
+    monkeypatch.setattr(
+        CbrainClient, "get", Mock(side_effect=CliApiError("Unauthorized", status=401))
+    )
+    monkeypatch.setattr(
+        CbrainClient, "post_form", Mock(return_value={"cbrain_api_token": "newtok", "user_id": 1})
+    )
+    monkeypatch.setenv("CBRAIN_PASSWORD", "secret")
+
+    result = run_main(
+        monkeypatch, ["cbrain", "login", "--server", "http://localhost:3000", "--username", "bob"]
+    )
+
+    assert result == 0
+    saved = json.loads(sessions_creds_file.read_text())
+    assert saved["api_token"] == "newtok"
+    assert "default" not in saved
+    assert ACTIVE_SESSION_KEY not in saved
 
 
 def test_create_session_flat_file_allows_first_named_session(
