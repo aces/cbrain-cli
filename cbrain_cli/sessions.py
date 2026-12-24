@@ -236,10 +236,12 @@ def create_session(args):
         "timestamp": datetime.datetime.now().isoformat(),
     }
 
-    # Named sessions → nested map; bare login keeps flat file (main-compatible).
-    if target_session != "default" or cli_utils.session_specified:
-        on_disk = cbrain_config.load_credentials() or {}
-        if is_flat_credentials(on_disk):
+    # Keep bare logins flat unless the file already contains named sessions.
+    on_disk = cbrain_config.load_credentials() or {}
+    flat = is_flat_credentials(on_disk)
+    has_named_sessions = not flat and bool(get_named_sessions(on_disk))
+    if target_session != "default" or cli_utils.session_specified or has_named_sessions:
+        if flat:
             on_disk = {"default": {k: v for k, v in on_disk.items() if k != ACTIVE_SESSION_KEY}}
         on_disk[target_session] = credentials
         on_disk[ACTIVE_SESSION_KEY] = target_session

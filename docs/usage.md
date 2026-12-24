@@ -37,6 +37,8 @@ cbrain --session lab whoami
 
 `--session lab` selects an account for one invocation. Logging in to a named session makes it active. To switch back to it later, run `cbrain switch_session lab` (or `./switch_session lab` from the checkout). The list marks the active session with an asterisk. Creating a named session preserves existing single-session credentials as `default`.
 
+A successful `cbrain login` without `--session` makes `default` active and keeps your other saved sessions.
+
 **To log out of just one session**, use `cbrain logout --session lab`. Bare `cbrain logout` logs out **all** saved sessions.
 
 Keep `~/.config/cbrain/credentials.json` private. On Windows the file is under `%USERPROFILE%\.config\cbrain` and inherits folder permissions. Never attach it to an issue.
