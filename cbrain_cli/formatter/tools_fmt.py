@@ -1,4 +1,9 @@
-from cbrain_cli.cli_utils import display_key_value_table, dynamic_table_print, output_json
+from cbrain_cli.cli_utils import (
+    display_key_value_table,
+    display_value,
+    dynamic_table_print,
+    output_json,
+)
 
 
 def print_tool_details(tool_data, args):
@@ -19,13 +24,13 @@ def print_tool_details(tool_data, args):
     print("-" * 30)
     display_key_value_table(
         [
-            ("ID", str(tool_data.get("id", "N/A"))),
-            ("Name", str(tool_data.get("name", "N/A"))),
-            ("User ID", str(tool_data.get("user_id", "N/A"))),
-            ("Group ID", str(tool_data.get("group_id", "N/A"))),
-            ("Category", str(tool_data.get("category", "N/A"))),
-            ("Description", str(tool_data.get("description", "N/A"))),
-            ("URL", str(tool_data.get("url", "N/A"))),
+            ("ID", display_value(tool_data, "id")),
+            ("Name", display_value(tool_data, "name")),
+            ("User ID", display_value(tool_data, "user_id")),
+            ("Group ID", display_value(tool_data, "group_id")),
+            ("Category", display_value(tool_data, "category")),
+            ("Description", display_value(tool_data, "description")),
+            ("URL", display_value(tool_data, "url")),
         ]
     )
 

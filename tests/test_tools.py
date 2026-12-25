@@ -247,3 +247,47 @@ def test_print_tool_details_jsonl(capsys):
     lines = capsys.readouterr().out.strip().splitlines()
     assert len(lines) == 1
     assert json.loads(lines[0]) == TOOL
+
+
+# Null fields in human-readable output (#117)
+
+
+def _detail_rows(out):
+    """Parse the Field/Value table printed by print_tool_details into a dict."""
+    lines = out.splitlines()
+    header = next(line for line in lines if line.startswith("Field"))
+    value_col = header.index("Value")
+    rows = {}
+    for line in lines[lines.index(header) + 2 :]:
+        if line.strip():
+            rows[line[:value_col].strip()] = line[value_col:].strip()
+    return rows
+
+
+def test_print_tool_details_null_fields_show_na(capsys):
+    tool = {"id": 3, "name": "X", "category": None, "description": None, "url": None}
+    print_tool_details(tool, make_args())
+
+    out = capsys.readouterr().out
+    rows = _detail_rows(out)
+    assert "None" not in out
+    assert rows["Category"] == "N/A"
+    assert rows["Description"] == "N/A"
+    assert rows["URL"] == "N/A"
+
+
+def test_print_tool_details_keeps_falsy_values(capsys):
+    tool = {"id": 3, "name": "X", "user_id": 0, "group_id": False, "category": ""}
+    print_tool_details(tool, make_args())
+
+    rows = _detail_rows(capsys.readouterr().out)
+    assert rows["User ID"] == "0"
+    assert rows["Group ID"] == "False"
+    assert rows["Category"] == ""
+
+
+def test_print_tool_details_json_keeps_null(capsys):
+    tool = {"id": 3, "name": "X", "category": None, "url": None}
+    print_tool_details(tool, make_args(json=True))
+
+    assert parse_json_output(capsys) == tool
