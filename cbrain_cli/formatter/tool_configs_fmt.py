@@ -1,4 +1,4 @@
-from cbrain_cli.cli_utils import dynamic_table_print, json_printer, output_json
+from cbrain_cli.cli_utils import display_value, dynamic_table_print, json_printer, output_json
 
 
 def print_tool_configs_list(tool_configs, args):
@@ -65,12 +65,12 @@ def print_tool_config_details(tool_config, args):
         return
 
     print(
-        f"id: {tool_config.get('id', 'N/A')}\n"
-        f"version_name: {tool_config.get('version_name', 'N/A')}\n"
-        f"tool_id: {tool_config.get('tool_id', 'N/A')}\n"
-        f"bourreau_id: {tool_config.get('bourreau_id', 'N/A')}\n"
-        f"group_id: {tool_config.get('group_id', 'N/A')}\n"
-        f"ncpus: {tool_config.get('ncpus', 'N/A')}"
+        f"id: {display_value(tool_config, 'id')}\n"
+        f"version_name: {display_value(tool_config, 'version_name')}\n"
+        f"tool_id: {display_value(tool_config, 'tool_id')}\n"
+        f"bourreau_id: {display_value(tool_config, 'bourreau_id')}\n"
+        f"group_id: {display_value(tool_config, 'group_id')}\n"
+        f"ncpus: {display_value(tool_config, 'ncpus')}"
     )
 
     if tool_config.get("description"):

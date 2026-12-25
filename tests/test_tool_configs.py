@@ -160,3 +160,55 @@ def test_print_tool_config_details_jsonl(capsys):
     lines = capsys.readouterr().out.strip().splitlines()
     assert len(lines) == 1
     assert json.loads(lines[0]) == CONFIG
+
+
+# Null fields in human-readable output (#117)
+
+
+def test_print_tool_config_details_null_fields_show_na(capsys):
+    config = {
+        "id": 3,
+        "version_name": None,
+        "tool_id": None,
+        "bourreau_id": None,
+        "group_id": None,
+        "ncpus": None,
+    }
+    print_tool_config_details(config, _args())
+
+    out = capsys.readouterr().out
+    assert "None" not in out
+    assert "version_name: N/A" in out
+    assert "ncpus: N/A" in out
+
+
+def test_print_tool_config_details_keeps_falsy_values(capsys):
+    config = {
+        "id": 3,
+        "version_name": "",
+        "tool_id": 0,
+        "bourreau_id": False,
+        "group_id": 0,
+        "ncpus": 0,
+    }
+    print_tool_config_details(config, _args())
+
+    lines = capsys.readouterr().out.splitlines()
+    assert "version_name: " in lines
+    assert "tool_id: 0" in lines
+    assert "bourreau_id: False" in lines
+    assert "ncpus: 0" in lines
+
+
+def test_print_tool_config_details_json_keeps_null(capsys):
+    config = {"id": 3, "version_name": None, "ncpus": None}
+    print_tool_config_details(config, _args(json=True))
+
+    assert parse_json_output(capsys) == config
+
+
+def test_print_tool_config_details_jsonl_keeps_null(capsys):
+    config = {"id": 3, "version_name": None, "ncpus": None}
+    print_tool_config_details(config, _args(jsonl=True))
+
+    assert json.loads(capsys.readouterr().out.strip()) == config

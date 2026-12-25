@@ -738,3 +738,14 @@ def dynamic_table_print(
 
                 row_parts.append(f"{text:<{width}}")
             print(" ".join(row_parts).rstrip())
+
+
+def display_value(data, key, default="N/A"):
+    """
+    Return ``data[key]`` as text for human-readable output.
+
+    Uses ``default`` when the key is missing or its value is ``None``.
+    Other falsy values such as ``0``, ``False`` and ``""`` are kept.
+    """
+    value = data.get(key)
+    return default if value is None else str(value)
