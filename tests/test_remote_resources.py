@@ -7,7 +7,7 @@ import pytest
 from cbrain_cli.cli_utils import CliApiError, CliValidationError
 from cbrain_cli.data.remote_resources import list_remote_resources, show_remote_resource
 from cbrain_cli.formatter.remote_resources_fmt import print_resource_details, print_resources_list
-from tests.conftest import URL, install_auth, parse_json_output
+from tests.conftest import URL, install_auth, parse_json_output, run_main
 from tests.conftest import make_args as _args
 
 
@@ -134,6 +134,29 @@ def test_show_remote_resource_inaccessible_raises(capture_urlopen):
 
     assert exc_info.value.status == 403
     assert isinstance(exc_info.value.__cause__, urllib.error.HTTPError)
+
+
+INACCESSIBLE = "Execution Server not accessible by current user."
+
+
+@pytest.mark.parametrize(
+    "flags,expected",
+    [
+        ([], f"Error: {INACCESSIBLE}\n"),
+        (["--json"], f'{{\n  "error": "{INACCESSIBLE}"\n}}\n'),
+        (["--jsonl"], f'{{"error":"{INACCESSIBLE}"}}\n'),
+    ],
+)
+def test_show_remote_resource_error_in_body_fails(
+    monkeypatch, capsys, mock_urlopen, flags, expected
+):
+    # CBRAIN reports an inaccessible resource with HTTP 200 and an "error" field.
+    mock_urlopen({"error": INACCESSIBLE})
+
+    result = run_main(monkeypatch, ["cbrain", *flags, "remote-resource", "show", "99"])
+
+    assert result == 1
+    assert capsys.readouterr().out == expected
 
 
 def test_print_resource_details_text(capsys):
