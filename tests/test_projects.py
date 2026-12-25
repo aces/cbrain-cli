@@ -28,6 +28,28 @@ def test_list_projects_empty_list_is_not_error(mock_urlopen):
     assert list_projects(make_args()) == []
 
 
+def test_list_projects_fetches_every_page(monkeypatch):
+    projects = [{"id": i} for i in range(1, 2502)]
+    requested = []
+
+    def get(self, path, params=None):
+        assert path == "/groups"
+        page, per_page = int(params["page"]), int(params["per_page"])
+        requested.append(page)
+        return projects[(page - 1) * per_page : page * per_page]
+
+    monkeypatch.setattr("cbrain_cli.cli_utils.CbrainClient.get", get)
+    assert list_projects(make_args()) == projects
+    assert requested == [1, 2, 3]
+
+
+def test_list_projects_server_ignores_page(monkeypatch):
+    """CBRAIN returns every project at once to normal users, whatever the page."""
+    projects = [{"id": i} for i in range(1, 1201)]
+    monkeypatch.setattr("cbrain_cli.cli_utils.CbrainClient.get", lambda *_, **__: list(projects))
+    assert list_projects(make_args()) == projects
+
+
 def test_show_project_no_credentials_returns_none(creds_file):
     result = show_project(make_args(project_id=None))
     assert result is None

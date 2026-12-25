@@ -155,6 +155,10 @@ def list_projects(args):
     """
     Get list of all projects/groups from CBRAIN.
 
+    Reads every page, because the server returns 50 projects at a time to
+    administrators and site managers. Stops when a page adds no new project,
+    since the server ignores ``page`` for normal users.
+
     Parameters
     ----------
     args : argparse.Namespace
@@ -165,4 +169,16 @@ def list_projects(args):
     list
         List of project dictionaries
     """
-    return CbrainClient.from_credentials().get(endpoints.GROUPS)
+    client = CbrainClient.from_credentials()
+    per_page = 1000  # server maximum
+    projects = {}
+    page = 1
+    while True:
+        projects_page = client.get(
+            endpoints.GROUPS, params={"page": str(page), "per_page": str(per_page)}
+        )
+        known = len(projects)
+        projects.update((project["id"], project) for project in projects_page)
+        if len(projects_page) < per_page or len(projects) == known:
+            return list(projects.values())
+        page += 1
