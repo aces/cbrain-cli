@@ -57,6 +57,11 @@ def upload_file(args):
         raise CliValidationError("Group ID is required", field="--group-id")
 
     file_name = os.path.basename(args.file_path)
+    # Rack drops everything before a backslash, even an encoded one.
+    if "\\" in file_name:
+        raise CliValidationError(
+            f"File name cannot contain a backslash: {file_name}", field="file_path"
+        )
     file_size = os.path.getsize(args.file_path)
 
     mime_type, _ = mimetypes.guess_type(args.file_path)

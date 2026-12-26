@@ -158,6 +158,17 @@ def test_upload_file_encodes_file_name(capture_urlopen, monkeypatch, name, encod
     assert result[2] == name
 
 
+def test_upload_file_rejects_backslash_in_name(capture_urlopen, monkeypatch):
+    configure, captured = capture_urlopen
+    configure({"notice": "ok"}, status=201)
+    # On Windows a backslash separates folders, so it is never part of a name.
+    monkeypatch.setattr("cbrain_cli.data.files.os.path.isfile", lambda _: True)
+    monkeypatch.setattr("cbrain_cli.data.files.os.path.basename", lambda _: "scan\\T1.nii")
+    with pytest.raises(CliValidationError, match="backslash"):
+        upload_file(_args(file_path=__file__, data_provider=1, group_id=2))
+    assert "data" not in captured
+
+
 def test_upload_file_boundary_not_in_content(capture_urlopen, tmp_path):
     configure, captured = capture_urlopen
     configure({"notice": "ok"}, status=201)

@@ -158,6 +158,7 @@ jobs:
           cd capture_tests
           bash run_and_diff_captures
           python check_provider_deletion.py
+          python check_file_upload.py
 
       ###########################################################
       - name: Save Error Diffs

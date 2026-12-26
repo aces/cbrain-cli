@@ -65,7 +65,7 @@ cbrain file list --group-id 3 --data-provider-id 15 --page 1 --per-page 25
 cbrain file show 99
 ```
 
-For a new upload, confirm the destination and that you have permission to share the file with that group. Both `--data-provider-id` and `--group-id` are required.
+For a new upload, confirm the destination and that you have permission to share the file with that group. Both `--data-provider-id` and `--group-id` are required. File names containing a backslash are rejected because the server would change them.
 
 ```bash
 cbrain file upload "example scan.nii" --data-provider-id 15 --group-id 3
