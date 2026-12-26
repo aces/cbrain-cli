@@ -241,6 +241,7 @@ def handle_tag_create(args):
         return 1
     tags_fmt.print_tag_operation_result(
         "create",
+        tag_id=(result[0] or {}).get("id"),
         success=result[1],
         error_msg=result[2],
         response_status=result[3],

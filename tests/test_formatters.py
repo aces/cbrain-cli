@@ -408,3 +408,18 @@ def test_empty_tool_config_details_and_descriptor(capsys):
         "No tool configuration found.",
         "No Boutiques descriptor found.",
     ]
+
+
+@pytest.mark.parametrize("mode", ["json", "jsonl"])
+@pytest.mark.parametrize("operation", ["create", "update", "delete"])
+def test_print_tag_operation_result_success_in_json_modes(operation, mode, capsys):
+    args = make_args(json=mode == "json", jsonl=mode == "jsonl")
+
+    tags_fmt.print_tag_operation_result(operation, tag_id=7, args=args)
+
+    assert parse_json_output(capsys) == {
+        "operation": operation,
+        "success": True,
+        "tag_id": 7,
+        "error": None,
+    }

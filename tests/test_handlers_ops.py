@@ -229,3 +229,29 @@ def test_show_handler_none_returns_1(
     monkeypatch.setattr(fmt_fn, lambda *_: fmt_called.append(True))
     assert getattr(handlers, handler_name)(make_args(**arg_kwargs)) == 1
     assert fmt_called == []
+
+
+@pytest.mark.parametrize(
+    "handler, target, args, result, tag_id",
+    [
+        ("handle_tag_create", "create_tag", make_args(json=True), ({"id": 7}, True, None, 201), 7),
+        ("handle_tag_update", "update_tag", make_args(json=True, tag_id=8), ({}, True, None, 200), 8),
+        (
+            "handle_tag_delete",
+            "delete_tag",
+            make_args(json=True, tag_id=9, yes=True),
+            (True, None, 200),
+            9,
+        ),
+    ],
+)
+def test_tag_handlers_report_the_tag_id(
+    handler, target, args, result, tag_id, monkeypatch, capsys
+):
+    monkeypatch.setattr(f"cbrain_cli.handlers.tags.{target}", lambda _: result)
+
+    assert getattr(handlers, handler)(args) is None
+
+    out = parse_json_output(capsys)
+    assert out["success"] is True
+    assert out["tag_id"] == tag_id
