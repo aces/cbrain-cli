@@ -5,15 +5,21 @@ import json
 import secrets
 import threading
 import urllib.parse
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler
+from socketserver import TCPServer
 
 
-class FakeCbrain(HTTPServer):
-    """Serve login, logout and user details for `users`: {login: user}."""
+class FakeCbrain(TCPServer):
+    """
+    Serve login, logout and user details for `users`: {login: user}.
+
+    This is not an HTTPServer because that looks up the host name when it starts,
+    which took over 30 seconds on macOS in CI.
+    """
 
     def __init__(self, users):
         super().__init__(("127.0.0.1", 0), _Handler)
-        self.url = f"http://127.0.0.1:{self.server_port}"
+        self.url = f"http://127.0.0.1:{self.server_address[1]}"
         self.users = users
         self.tokens = {}  # Tokens the server currently accepts: {token: login}
         self.requests = []  # (method, path, login the token belongs to)
