@@ -19,6 +19,12 @@ After the transcript passes, CI runs [check_provider_deletion.py](check_provider
 
 **This changes server data.** Run it only against a disposable, freshly seeded test instance. A temporary home isolates local credentials but does not protect server files. Restore the seed before repeating the check.
 
+## Seeded file upload
+
+CI then runs [check_file_upload.py](check_file_upload.py) with the same session. It uploads `percent%41.bin` to provider 15 and project 3, waits for the server to finish storing it, then compares the stored name and downloaded bytes with the original. The `%41` would become `A` if the CLI sent the name unencoded.
+
+**This also changes server data.** Use a disposable test instance and restore the seed before repeating the check.
+
 ## Running Locally
 
 Local capture tests require:
@@ -41,7 +47,7 @@ cd capture_tests
 )
 ```
 
-After a successful transcript, run `python check_provider_deletion.py` from the same directory only if the server meets the conditions above.
+After a successful transcript, run `python check_provider_deletion.py` and `python check_file_upload.py` from the same directory only if the server meets the conditions above.
 
 On a mismatch, the script **overwrites `expected_captures.txt` locally** to generate the diff. Start with a clean fixture, inspect `git diff -- expected_captures.txt` and keep only intentional changes.
 

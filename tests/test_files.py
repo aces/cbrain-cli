@@ -137,3 +137,50 @@ def test_upload_file_success(monkeypatch, tmp_path):
     assert result[2] == upload_path.name
     assert 'filename="scan 東京.bin"'.encode() in captured["body"]
     assert "multipart/form-data" in captured["content_type"]
+
+
+@pytest.mark.parametrize(
+    "name,encoded",
+    [
+        ('scan"T1.nii', "scan%22T1.nii"),
+        ("a%41.nii", "a%2541.nii"),
+        ("a\r\nb.nii", "a%0D%0Ab.nii"),
+    ],
+)
+def test_upload_file_encodes_file_name(capture_urlopen, monkeypatch, name, encoded):
+    configure, captured = capture_urlopen
+    configure({"notice": "ok"}, status=201)
+    # Windows cannot create files with these names.
+    monkeypatch.setattr("cbrain_cli.data.files.os.path.isfile", lambda _: True)
+    monkeypatch.setattr("cbrain_cli.data.files.os.path.basename", lambda _: name)
+    result = upload_file(_args(file_path=__file__, data_provider=1, group_id=2))
+    assert f'name="upload_file"; filename="{encoded}"\r\n'.encode() in captured["data"]
+    assert result[2] == name
+
+
+def test_upload_file_rejects_backslash_in_name(capture_urlopen, monkeypatch):
+    configure, captured = capture_urlopen
+    configure({"notice": "ok"}, status=201)
+    # On Windows a backslash separates folders, so it is never part of a name.
+    monkeypatch.setattr("cbrain_cli.data.files.os.path.isfile", lambda _: True)
+    monkeypatch.setattr("cbrain_cli.data.files.os.path.basename", lambda _: "scan\\T1.nii")
+    with pytest.raises(CliValidationError, match="backslash"):
+        upload_file(_args(file_path=__file__, data_provider=1, group_id=2))
+    assert "data" not in captured
+
+
+def test_upload_file_boundary_not_in_content(capture_urlopen, tmp_path):
+    configure, captured = capture_urlopen
+    configure({"notice": "ok"}, status=201)
+    upload_path = tmp_path / "request.log"
+    args = _args(file_path=str(upload_path), data_provider=1, group_id=2)
+    upload_path.write_bytes(b"first")
+    upload_file(args)
+
+    # Upload a file that contains the previous request.
+    content = captured["data"]
+    upload_path.write_bytes(content)
+    upload_file(args)
+    boundary = captured["headers"]["Content-type"].partition("boundary=")[2]
+    assert boundary.encode() not in content
+    assert captured["data"].endswith(content + f"\r\n--{boundary}--\r\n".encode())

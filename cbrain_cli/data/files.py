@@ -1,5 +1,6 @@
 import mimetypes
 import os
+import uuid
 
 from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import (
@@ -7,6 +8,10 @@ from cbrain_cli.cli_utils import (
     CliValidationError,
     pagination,
 )
+
+# CBRAIN's multipart parser (Rack) percent-decodes file names and stops at an
+# unescaped quote.
+_FILE_NAME_ESCAPES = str.maketrans({"%": "%25", '"': "%22", "\r": "%0D", "\n": "%0A"})
 
 
 def show_file(args):
@@ -52,13 +57,18 @@ def upload_file(args):
         raise CliValidationError("Group ID is required", field="--group-id")
 
     file_name = os.path.basename(args.file_path)
+    # Rack drops everything before a backslash, even an encoded one.
+    if "\\" in file_name:
+        raise CliValidationError(
+            f"File name cannot contain a backslash: {file_name}", field="file_path"
+        )
     file_size = os.path.getsize(args.file_path)
 
     mime_type, _ = mimetypes.guess_type(args.file_path)
     if not mime_type:
         mime_type = "application/octet-stream"
 
-    boundary = "----formdata-cbrain-cli"
+    boundary = f"----formdata-cbrain-cli-{uuid.uuid4().hex}"
     body_parts = [
         f"--{boundary}",
         'Content-Disposition: form-data; name="data_provider_id"',
@@ -69,7 +79,8 @@ def upload_file(args):
         "",
         str(args.group_id),
         f"--{boundary}",
-        f'Content-Disposition: form-data; name="upload_file"; filename="{file_name}"',
+        'Content-Disposition: form-data; name="upload_file"; '
+        f'filename="{file_name.translate(_FILE_NAME_ESCAPES)}"',
         f"Content-Type: {mime_type}",
         "",
     ]
