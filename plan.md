@@ -536,7 +536,7 @@ Keep regression tests for `GET /background_activities`, `GET /background_activit
 
 ## 30. Add a lightweight CLI integration-test layer
 
-**Status** — The installed CLI smoke test covers help and missing credentials in an isolated home. The fake HTTP server and authenticated subprocess workflows below are still planned.
+**Status** — The installed CLI smoke test covers help and missing credentials in an isolated home. A fake HTTP server and a two-session login, use and logout workflow run with the normal `pytest` command. Project switching and failure workflows such as timeouts are still planned.
 
 **Problem:** Unit tests are fast and precise but can miss defects spanning parsing, dispatch, persisted credentials, HTTP requests, and exit behavior. The live capture suite catches those defects, but provisioning MariaDB and a seeded CBRAIN Rails server makes it comparatively slow and its large golden-output diff can obscure the relevant failure.
 

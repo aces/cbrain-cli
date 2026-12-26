@@ -9,11 +9,11 @@ live-server end-to-end output checks, see
 [capture_tests/README.md](../capture_tests/README.md). Those capture tests
 expect a seeded CBRAIN test instance. The [capture workflow](../.github/workflows/capture_tests.yaml) shows how CI provisions and seeds it.
 
-The installed CLI smoke tests cover help and missing credentials. The planned testing strategy adds a middle layer of subprocess-level CLI tests
-using an isolated `HOME` and a lightweight fake HTTP server. Those tests should
-cover behavior that crosses parser, dispatch, credential persistence, HTTP,
-stdout/stderr, and exit-code boundaries without paying the setup cost of the
-live CBRAIN capture suite. See [item 30](../plan.md#30-add-a-lightweight-cli-integration-test-layer).
+The installed CLI smoke tests cover help and missing credentials. `test_session_workflow.py` runs the installed command with an isolated `HOME`
+against a small fake HTTP server on loopback (`fake_cbrain.py`). It covers behavior
+that crosses parser, dispatch, credential persistence, HTTP, stdout/stderr, and
+exit-code boundaries without paying the setup cost of the live CBRAIN capture
+suite. Project switching and failure workflows are still planned. See [item 30](../plan.md#30-add-a-lightweight-cli-integration-test-layer).
 
 Alongside the test modules, __conftest.py__ provides shared helpers and pytest
 fixtures used across the suite.
@@ -111,6 +111,7 @@ Fixtures:
 - `test_cli_utils_output.py` — tables, JSONL, `version_info`, `confirm_destructive`
 - `test_config.py` — UTF-8 credential load/save, permissions, corrupt JSON, undecodable files
 - `test_exit_codes.py` — exit codes for HTTP, URL, validation, interrupt and unexpected errors, plus JSON and JSONL error messages and integer HTTP status codes
+- `test_session_workflow.py` — two named sessions through the installed command: login, `whoami`, logout of one, saved credentials, stdout, stderr and exit codes
 - `test_sessions.py` — default and named login/logout, session listing and switching, backward-compatible credentials, and file cleanup
 - `test_users.py` — `user_details` / `whoami`, including named-session and login-then-whoami flows
 
