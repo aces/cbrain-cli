@@ -790,22 +790,27 @@ Stderr:
 ############################
 Command: cbrain --json  tag create --name NewTag2 --user-id 2 --group-id 3
 Status: 0
-Stdout: 26 bytes
+Stdout: 81 bytes
 Stderr: 0 bytes
 
 Stdout:
-Tag created successfully!
+{
+  "operation": "create",
+  "success": true,
+  "tag_id": 101,
+  "error": null
+}
 Stderr:
 (No output)
 
 ############################
 Command: cbrain --jsonl tag create --name NewTag3 --user-id 2 --group-id 3
 Status: 0
-Stdout: 26 bytes
+Stdout: 64 bytes
 Stderr: 0 bytes
 
 Stdout:
-Tag created successfully!
+{"operation":"create","success":true,"tag_id":102,"error":null}
 Stderr:
 (No output)
 
