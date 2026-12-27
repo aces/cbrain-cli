@@ -1,3 +1,8 @@
+import io
+import json
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlsplit
+
 import pytest
 
 from cbrain_cli.cli_utils import CliValidationError
@@ -9,7 +14,7 @@ from cbrain_cli.data.files import (
     show_file,
     upload_file,
 )
-from tests.conftest import install_auth
+from tests.conftest import URL, install_auth, run_main
 from tests.conftest import make_args as _args
 
 
@@ -40,25 +45,70 @@ def test_list_files_empty_list_is_not_error(mock_urlopen):
     assert list_files(_args()) == []
 
 
-def test_list_files_passes_filter_params(monkeypatch):
-    captured = {}
+def test_file_list_combines_filters_and_pagination(capture_urlopen, monkeypatch, capsys):
+    configure, captured = capture_urlopen
+    files = [
+        {"id": 31, "name": "first.txt", "type": "TextFile"},
+        {"id": 32, "name": "second.txt", "type": "TextFile"},
+    ]
+    configure(files)
 
-    def fake_urlopen(req, **kwargs):
-        from unittest.mock import MagicMock
+    result = run_main(
+        monkeypatch,
+        [
+            "cbrain",
+            "--jsonl",
+            "file",
+            "list",
+            "--group-id=5",
+            "--data-provider-id=9",
+            "--user-id=7",
+            "--parent-id=11",
+            "--file-type=TextFile",
+            "--page=3",
+            "--per-page=15",
+        ],
+    )
 
-        captured["url"] = req.full_url
-        cm = MagicMock()
-        cm.__enter__.return_value.read.return_value = b"[]"
-        cm.__exit__.return_value = False
-        return cm
+    assert result in (None, 0)
+    assert captured["method"] == "GET"
+    assert captured["data"] is None
+    url = urlsplit(captured["url"])
+    assert url.path == "/userfiles"
+    assert parse_qs(url.query, keep_blank_values=True) == {
+        "group_id": ["5"],
+        "data_provider_id": ["9"],
+        "user_id": ["7"],
+        "parent_id": ["11"],
+        "type": ["TextFile"],
+        "page": ["3"],
+        "per_page": ["15"],
+    }
+    assert [json.loads(line) for line in capsys.readouterr().out.splitlines()] == files
 
-    monkeypatch.setattr("cbrain_cli.cli_utils._HTTP_OPENER.open", fake_urlopen)
-    list_files(_args(group_id=5, dp_id=9, user_id=None, parent_id=None, file_type="TextFile"))
-    assert "group_id=5" in captured["url"]
-    assert "data_provider_id=9" in captured["url"]
-    assert "type=TextFile" in captured["url"]
-    assert "dp_id=" not in captured["url"]
-    assert "file_type=" not in captured["url"]
+
+@pytest.mark.parametrize(
+    ("flags", "expected"), [([], "No files found.\n"), (["--json"], "[]\n"), (["--jsonl"], "")]
+)
+def test_file_list_no_matches(mock_urlopen, monkeypatch, capsys, flags, expected):
+    mock_urlopen([])
+
+    result = run_main(monkeypatch, ["cbrain", *flags, "file", "list", "--group-id", "5"])
+
+    assert result in (None, 0)
+    assert capsys.readouterr().out == expected
+
+
+def test_file_list_server_error(capture_urlopen, monkeypatch, capsys):
+    configure, _ = capture_urlopen
+    body = io.BytesIO(b'{"message": "Could not list files"}')
+    configure(side_effect=HTTPError(URL, 500, "Internal Server Error", {}, body))
+
+    result = run_main(monkeypatch, ["cbrain", "--json", "file", "list"])
+
+    assert result == 1
+    error = json.loads(capsys.readouterr().out)
+    assert error == {"status": 500, "error": "Server error (500): Could not list files"}
 
 
 def test_delete_file_missing_id_raises():
