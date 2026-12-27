@@ -1,3 +1,4 @@
+import io
 import json
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
@@ -100,14 +101,14 @@ def test_file_list_no_matches(mock_urlopen, monkeypatch, capsys, flags, expected
 
 def test_file_list_server_error(capture_urlopen, monkeypatch, capsys):
     configure, _ = capture_urlopen
-    configure(side_effect=HTTPError(URL, 500, "Internal Server Error", {}, None))
+    body = io.BytesIO(b'{"message": "Could not list files"}')
+    configure(side_effect=HTTPError(URL, 500, "Internal Server Error", {}, body))
 
     result = run_main(monkeypatch, ["cbrain", "--json", "file", "list"])
 
     assert result == 1
     error = json.loads(capsys.readouterr().out)
-    assert error["status"] == 500
-    assert error["error"]
+    assert error == {"status": 500, "error": "Server error (500): Could not list files"}
 
 
 def test_delete_file_missing_id_raises():
