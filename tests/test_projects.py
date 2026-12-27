@@ -1,12 +1,14 @@
 import json
 import urllib.error
 from unittest.mock import MagicMock
+from urllib.parse import urlparse
 
 import pytest
 
 from cbrain_cli.cli_utils import CliApiError, CliValidationError
 from cbrain_cli.data.projects import list_projects, show_project, switch_project, unswitch_project
-from tests.conftest import TOKEN, URL, install_auth, make_args
+from cbrain_cli.formatter.projects_fmt import print_project_details, print_projects_list
+from tests.conftest import TOKEN, URL, install_auth, make_args, parse_json_output
 
 
 @pytest.fixture(autouse=True)
@@ -203,3 +205,111 @@ def test_unswitch_project_clears_named_session_not_active(monkeypatch, creds_fil
     saved = json.loads(creds_file.read_text())
     assert "current_group_id" not in saved["prod"]
     assert saved["default"]["current_group_id"] == 9
+
+
+# plan.md item 27, CBRAIN v8 checklist: Projects
+
+GROUP = {
+    "id": 5,
+    "name": "MyGroup",
+    "type": "WorkGroup",
+    "site_id": 1,
+    "invisible": False,
+    "description": "Lab data",
+}
+OTHER = {**GROUP, "id": 6, "name": "Other"}
+
+
+# GET /groups
+
+
+def test_list_projects_sends_get_groups(capture_urlopen):
+    configure, captured = capture_urlopen
+    configure([GROUP, OTHER])
+
+    result = list_projects(make_args())
+
+    url = urlparse(captured["url"])
+    assert captured["method"] == "GET"
+    assert url.path == "/groups"
+    assert url.query == ""
+    assert captured["data"] is None
+    assert result == [GROUP, OTHER]
+
+
+def test_list_projects_server_error_raises(capture_urlopen):
+    configure, _ = capture_urlopen
+    configure(side_effect=urllib.error.HTTPError(URL, 500, "Internal Server Error", {}, None))
+
+    with pytest.raises(CliApiError) as exc_info:
+        list_projects(make_args())
+
+    assert exc_info.value.status == 500
+
+
+def test_print_projects_list_text_shows_each_server_group(capsys):
+    print_projects_list([GROUP, OTHER], make_args())
+
+    out = capsys.readouterr().out
+    assert "MyGroup" in out
+    assert "Other" in out
+
+
+def test_print_projects_list_empty_text(capsys):
+    print_projects_list([], make_args())
+
+    assert "No projects found." in capsys.readouterr().out
+
+
+def test_print_projects_list_json_outputs_id_type_name(capsys):
+    """Current behavior: JSON output keeps only id, type and name."""
+    print_projects_list([GROUP], make_args(json=True))
+
+    assert parse_json_output(capsys) == [{"id": 5, "type": "WorkGroup", "name": "MyGroup"}]
+
+
+def test_print_projects_list_jsonl_one_line_per_group(capsys):
+    print_projects_list([GROUP, OTHER], make_args(jsonl=True))
+
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert [json.loads(line)["id"] for line in lines] == [5, 6]
+
+
+# GET /groups/{id}
+
+
+def test_show_project_by_id_sends_requested_id(capture_urlopen):
+    configure, captured = capture_urlopen
+    configure(GROUP)
+
+    result = show_project(make_args(project_id=5))
+
+    assert captured["method"] == "GET"
+    assert urlparse(captured["url"]).path == "/groups/5"
+    assert result == GROUP
+
+
+def test_show_project_missing_id_raises_404(capture_urlopen):
+    configure, _ = capture_urlopen
+    configure(side_effect=urllib.error.HTTPError(URL, 404, "Not Found", {}, None))
+
+    with pytest.raises(CliApiError, match="Project with ID 999 not found") as exc_info:
+        show_project(make_args(project_id=999))
+
+    assert exc_info.value.status == 404
+
+
+def test_print_project_details_text(capsys):
+    print_project_details(GROUP, make_args())
+
+    out = capsys.readouterr().out
+    assert "PROJECT DETAILS" in out
+    assert "MyGroup" in out
+    assert "DESCRIPTION" in out
+    assert "Lab data" in out
+
+
+def test_print_project_details_json(capsys):
+    print_project_details(GROUP, make_args(json=True))
+
+    assert parse_json_output(capsys) == GROUP
