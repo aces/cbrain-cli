@@ -86,6 +86,18 @@ def test_list_tool_configs_sends_get_with_pagination(capture_urlopen):
     assert result[0]["version_name"] == "1.2.0"
 
 
+def test_list_tool_configs_server_error_raises(capture_urlopen):
+    configure, _ = capture_urlopen
+    error = urllib.error.HTTPError(URL, 500, "Internal Server Error", {}, None)
+    configure(side_effect=error)
+
+    with pytest.raises(CliApiError) as exc_info:
+        list_tool_configs(_args())
+
+    assert exc_info.value.status == 500
+    assert isinstance(exc_info.value.__cause__, urllib.error.HTTPError)
+
+
 def test_print_tool_configs_list_text(capsys):
     print_tool_configs_list([CONFIG], _args())
 
