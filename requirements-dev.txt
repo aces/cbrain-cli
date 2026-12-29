@@ -30,7 +30,7 @@ pluggy==1.7.0
     #   pytest-cov
 pre-commit==4.7.0
     # via cbrain-cli (pyproject.toml)
-pygments==2.21.0
+pygments==2.21.1
     # via pytest
 pytest==9.2.0
     # via
