@@ -8,6 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import Any, Self
 
 from cbrain_cli import config as cbrain_config
 from cbrain_cli.config import (
@@ -51,14 +52,20 @@ class CbrainClient:
     Holds auth state and issues JSON requests against a CBRAIN server.
     """
 
-    def __init__(self, base_url, token=None, user_id=None, timeout=None):
+    def __init__(
+        self,
+        base_url: str,
+        token: str | None = None,
+        user_id: int | None = None,
+        timeout: int | float | None = None,
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.token = token
         self.user_id = user_id
         self.timeout = timeout if timeout is not None else DEFAULT_TIMEOUT
 
     @classmethod
-    def from_credentials(cls, timeout=None):
+    def from_credentials(cls, timeout: int | float | None = None) -> Self:
         """
         Build a client from the saved credentials file.
         """
@@ -72,7 +79,15 @@ class CbrainClient:
             timeout,
         )
 
-    def _request(self, method, path, *, headers=None, body=None, params=None):
+    def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        headers: dict[str, str] | None = None,
+        body: bytes | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> tuple[bytes, int]:
         """
         Issue an HTTP request and return (raw_bytes, status).
         """
@@ -99,7 +114,7 @@ class CbrainClient:
             debug_log(f"→ HTTP {e.code} ({e.reason})")
             raise CliApiError(e.reason or f"HTTP {e.code}", status=e.code) from e
 
-    def get(self, path, params=None):
+    def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         """
         Authenticated GET; returns parsed JSON.
         """
@@ -107,7 +122,12 @@ class CbrainClient:
         decoded = raw.decode()
         return json.loads(decoded) if decoded.strip() else {}
 
-    def send(self, method, path, payload=None):
+    def send(
+        self,
+        method: str,
+        path: str,
+        payload: dict[str, Any] | list[Any] | None = None,
+    ) -> tuple[Any, int]:
         """
         Authenticated POST/PUT/DELETE with optional JSON body; returns (parsed, status).
         """
@@ -120,7 +140,12 @@ class CbrainClient:
         decoded = raw.decode()
         return (json.loads(decoded) if decoded.strip() else {}), status
 
-    def post_form(self, path, form_data, headers=None):
+    def post_form(
+        self,
+        path: str,
+        form_data: dict[str, Any],
+        headers: dict[str, str] | None = None,
+    ) -> Any:
         """
         POST form-urlencoded data (unauthenticated); returns parsed JSON.
         """
@@ -129,7 +154,12 @@ class CbrainClient:
         raw, _ = self._request("POST", path, headers=hdrs, body=body)
         return json.loads(raw.decode())
 
-    def post_multipart(self, path, body, content_type):
+    def post_multipart(
+        self,
+        path: str,
+        body: bytes,
+        content_type: str,
+    ) -> tuple[Any, int]:
         """
         Authenticated multipart POST; returns (parsed JSON, status).
         """
