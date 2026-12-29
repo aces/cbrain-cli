@@ -93,7 +93,7 @@ cbrain task show 42
 
 Omit both `bourreau-id` and its value to list tasks without that filter. For paginated commands, pages start at 1 and page sizes range from 5 to 1000. The default is 25. Increase `--page` to request subsequent pages.
 
-To change a task, check its state and permissions first. For example, `cbrain task operation hold --task-id 42` requests a hold. To release it, use `cbrain task operation release --task-id 42`. Inspect the task again to verify the result. Operations require at least one task or batch ID and can affect multiple tasks immediately. See [task operations](commands.md#cbrain-task-operation).
+To change a task, check its state and permissions first. For example, `cbrain task operation hold --task-id 42` requests a hold. To release it, use `cbrain task operation release --task-id 42`. Inspect the task again to verify the result. Operations require at least one task or batch ID and can affect multiple tasks immediately. The exit code is `1` if any task failed or no tasks were selected. Skipped tasks do not change it. See [task operations](commands.md#cbrain-task-operation).
 
 ## Use output in scripts
 
