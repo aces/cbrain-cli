@@ -1067,6 +1067,17 @@ Stderr:
 (No output)
 
 ############################
+Command: cbrain         task operation hold --task-id 99999  # no such task
+Status: 1
+Stdout: 18 bytes
+Stderr: 0 bytes
+
+Stdout:
+No tasks selected
+Stderr:
+(No output)
+
+############################
 Command: cbrain         task operation hold  # missing --task-id / --batch-id
 Status: 1
 Stdout: 68 bytes
