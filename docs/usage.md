@@ -75,6 +75,15 @@ cbrain file upload "example scan.nii" --data-provider-id 15 --group-id 3
 
 For queued work, look up the activity ID in `cbrain background list` and inspect it with `cbrain background show 42`. A queued request does not guarantee completion.
 
+### Synchronize files
+
+Choose one operation for one or more file IDs. `sync_local` queues a refresh of the portal cache from the data provider and returns a background activity ID. After files change on the provider, `all_newer` marks their in-sync copies stale across all caches and returns a notice without starting a download.
+
+```bash
+cbrain file sync --operation sync_local --file-id 99 100
+cbrain file sync --operation all_newer --file-id 99 100
+```
+
 ### Before deleting data
 
 `file delete` targets a registered file by ID. `data-provider delete-unregistered-files` takes a provider ID and exact basenames in its current browse directory. Avoid registering those files while the request is being submitted. See the [provider command details](../cbrain_cli/data/README.md#modules-and-example-commands).

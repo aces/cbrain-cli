@@ -125,16 +125,17 @@ options:
 ### cbrain file
 
 ```text
-usage: cbrain file [-h] {list,show,upload,copy,move,delete} ...
+usage: cbrain file [-h] {list,show,upload,copy,move,sync,delete} ...
 
 positional arguments:
-  {list,show,upload,copy,move,delete}
+  {list,show,upload,copy,move,sync,delete}
                         File actions
     list                List files
     show                Show file details
     upload              Upload a file to CBRAIN
     copy                Copy files to another data provider
     move                Move files to another data provider
+    sync                Synchronize cached files
     delete              Delete a file
 
 options:
@@ -213,6 +214,21 @@ options:
                         One or more file IDs to move
   --data-provider-id DP_ID, --data-provider DP_ID, --dp-id DP_ID
                         Destination data provider ID
+```
+
+#### cbrain file sync
+
+```text
+usage: cbrain file sync [-h] --operation {sync_local,all_newer} --file-id FILE_ID
+                        [FILE_ID ...]
+
+options:
+  -h, --help            show this help message and exit
+  --operation {sync_local,all_newer}
+                        Queue a local cache refresh (sync_local) or mark in-sync caches stale
+                        (all_newer)
+  --file-id FILE_ID [FILE_ID ...]
+                        One or more file IDs to synchronize
 ```
 
 #### cbrain file delete

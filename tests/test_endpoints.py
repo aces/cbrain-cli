@@ -16,6 +16,7 @@ def test_userfile_paths():
     assert endpoints.USERFILES == "/userfiles"
     assert endpoints.USERFILES_CHANGE_PROVIDER == "/userfiles/change_provider"
     assert endpoints.USERFILES_DELETE_FILES == "/userfiles/delete_files"
+    assert endpoints.USERFILES_SYNC_MULTIPLE == "/userfiles/sync_multiple"
     assert endpoints.userfile(4) == "/userfiles/4"
 
 

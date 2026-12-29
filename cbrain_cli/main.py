@@ -17,6 +17,7 @@ from cbrain_cli.cli_utils import (
     set_debug,
     version_info,
 )
+from cbrain_cli.data.files import FILE_SYNC_OPERATIONS
 from cbrain_cli.data.tasks import TASK_OPERATIONS
 from cbrain_cli.handlers import (
     handle_background_list,
@@ -30,6 +31,7 @@ from cbrain_cli.handlers import (
     handle_file_list,
     handle_file_move,
     handle_file_show,
+    handle_file_sync,
     handle_file_upload,
     handle_project_list,
     handle_project_show,
@@ -242,6 +244,18 @@ def build_parser():
         help="Destination data provider ID",
     )
     file_move_parser.set_defaults(func=handle_errors(handle_file_move))
+
+    file_sync_parser = file_subparsers.add_parser("sync", help="Synchronize cached files")
+    file_sync_parser.add_argument(
+        "--operation",
+        choices=FILE_SYNC_OPERATIONS,
+        required=True,
+        help="Queue a local cache refresh (sync_local) or mark in-sync caches stale (all_newer)",
+    )
+    file_sync_parser.add_argument(
+        "--file-id", type=int, nargs="+", required=True, help="One or more file IDs to synchronize"
+    )
+    file_sync_parser.set_defaults(func=handle_errors(handle_file_sync))
 
     # file delete
     file_delete_parser = file_subparsers.add_parser("delete", help="Delete a file")
