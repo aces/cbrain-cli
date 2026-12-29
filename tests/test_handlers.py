@@ -12,7 +12,7 @@ from cbrain_cli.handlers import (
     handle_task_show,
 )
 from cbrain_cli.users import user_details, whoami_user
-from tests.conftest import install_auth, make_args, parse_json_output
+from tests.conftest import install_auth, make_args, parse_json_output, run_main
 
 LIST_HANDLER_CASES = [
     (
@@ -176,6 +176,48 @@ def test_handle_task_operation_empty_data(monkeypatch, capsys):
     monkeypatch.setattr("cbrain_cli.handlers.tasks.operation_task", lambda _: {})
     assert handle_task_operation(make_args()) is None
     assert "No operation result." in capsys.readouterr().out
+
+
+INCOMPATIBLE = "Tasks have incompatible states"
+
+
+@pytest.mark.parametrize("flag", [None, "--json", "--jsonl"])
+@pytest.mark.parametrize(
+    "response, expected",
+    [
+        pytest.param(
+            {"success_list": [], "failed_list": {"Boom": [1, 2]}, "skipped_list": {}},
+            1,
+            id="all-failed",
+        ),
+        pytest.param(
+            {"success_list": [1], "failed_list": {"Boom": [2]}, "skipped_list": {}},
+            1,
+            id="some-failed",
+        ),
+        pytest.param({"message": "No tasks selected"}, 1, id="none-selected"),
+        pytest.param(
+            {"success_list": [], "failed_list": {}, "skipped_list": {INCOMPATIBLE: [1, 2]}},
+            0,
+            id="all-skipped",
+        ),
+        pytest.param(
+            {"success_list": [1, 2], "failed_list": {}, "skipped_list": {}}, 0, id="all-succeeded"
+        ),
+    ],
+)
+def test_task_operation_exit_code(
+    monkeypatch, capsys, fake_credentials, capture_urlopen, response, expected, flag
+):
+    """The server answers 200 even when tasks fail, so the exit code depends on the body."""
+    configure, _ = capture_urlopen
+    configure(response)
+    argv = ["cbrain", *([flag] if flag else []), "task", "operation", "terminate"]
+
+    # main() returns None or 0 on success; both become exit status 0.
+    assert (run_main(monkeypatch, [*argv, "--task-id", "1", "2"]) or 0) == expected
+    if flag:
+        assert parse_json_output(capsys) == response
 
 
 def test_handle_task_operation_validation_error_returns_1(monkeypatch, capsys):

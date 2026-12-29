@@ -320,6 +320,9 @@ def handle_task_operation(args):
     """Run a task operation and display the result."""
     result = tasks.operation_task(args)
     tasks_fmt.print_task_operation_result(result, args)
+    # The server answers 200 even if tasks failed, or with only a message if none were selected.
+    if result and (result.get("failed_list") or "success_list" not in result):
+        return 1
 
 
 # Remote resource command handlers

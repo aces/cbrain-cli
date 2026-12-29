@@ -119,6 +119,7 @@ cbrain --jsonl task show 2
 cbrain         task operation hold --task-id 2
 cbrain --json  task operation hold --task-id 2
 cbrain --jsonl task operation hold --task-id 2
+cbrain         task operation hold --task-id 99999  # no such task
 cbrain         task operation hold  # missing --task-id / --batch-id
 
 # ToolConfigs, as admin user
