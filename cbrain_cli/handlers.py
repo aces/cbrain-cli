@@ -81,6 +81,12 @@ def handle_file_move(args):
         return 1
 
 
+def handle_file_sync(args):
+    """Synchronize the selected files and display the server response."""
+    result = files.sync_files(args)
+    files_fmt.print_sync_result(result, args)
+
+
 def handle_file_delete(args):
     """Delete a specific file from CBRAIN and display the deletion status."""
     if not confirm_destructive(args, f"Delete file {args.file_id}?"):

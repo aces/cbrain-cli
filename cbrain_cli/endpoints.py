@@ -27,6 +27,7 @@ def data_provider_is_alive(data_provider_id):
 USERFILES = "/userfiles"
 USERFILES_CHANGE_PROVIDER = f"{USERFILES}/change_provider"
 USERFILES_DELETE_FILES = f"{USERFILES}/delete_files"
+USERFILES_SYNC_MULTIPLE = f"{USERFILES}/sync_multiple"
 
 
 def userfile(file_id):

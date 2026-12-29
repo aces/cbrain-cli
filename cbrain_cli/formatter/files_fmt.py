@@ -123,6 +123,20 @@ def print_move_copy_result(response_data, response_status, operation="move", arg
         print(f"File {operation} failed with status: {response_status}")
 
 
+def print_sync_result(response_data, args):
+    """Show the cache status notice or the queued synchronization activity."""
+    if output_json(args, response_data):
+        return
+
+    if args.operation == "all_newer":
+        print(response_data["notice"])
+        return
+
+    if response_data.get("message"):
+        print(response_data["message"])
+    print(f"Background activity ID: {response_data['background_activity_id']}")
+
+
 def print_delete_result(response_data, args):
     """
     Print the result of a file delete operation.

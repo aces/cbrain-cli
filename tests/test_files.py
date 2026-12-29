@@ -1,3 +1,6 @@
+import json
+from urllib.error import HTTPError
+
 import pytest
 
 from cbrain_cli.cli_utils import CliValidationError
@@ -9,7 +12,7 @@ from cbrain_cli.data.files import (
     show_file,
     upload_file,
 )
-from tests.conftest import install_auth
+from tests.conftest import URL, install_auth, parse_json_output, run_main
 from tests.conftest import make_args as _args
 
 
@@ -137,3 +140,108 @@ def test_upload_file_success(monkeypatch, tmp_path):
     assert result[2] == upload_path.name
     assert 'filename="scan 東京.bin"'.encode() in captured["body"]
     assert "multipart/form-data" in captured["content_type"]
+
+
+@pytest.mark.parametrize(
+    ("operation", "response", "expected"),
+    [
+        (
+            "sync_local",
+            {"message": "Sync started.", "background_activity_id": 42},
+            "Sync started.\nBackground activity ID: 42\n",
+        ),
+        ("all_newer", {"notice": "Marked 2 files as newer."}, "Marked 2 files as newer.\n"),
+    ],
+)
+@pytest.mark.parametrize("flags", [[], ["--json"], ["--jsonl"]])
+def test_file_sync(capture_urlopen, monkeypatch, capsys, operation, response, expected, flags):
+    configure, captured = capture_urlopen
+    configure(response)
+
+    result = run_main(
+        monkeypatch,
+        ["cbrain", *flags, "file", "sync", "--file-id", "12", "34", "--operation", operation],
+    )
+
+    assert result in (None, 0)
+    assert captured["method"] == "POST"
+    assert captured["url"] == f"{URL}/userfiles/sync_multiple"
+    assert captured["headers"]["Content-type"] == "application/json"
+    assert json.loads(captured["data"]) == {"file_ids": ["12", "34"], "operation": operation}
+    output = capsys.readouterr().out
+    if flags:
+        assert json.loads(output) == response
+        if flags == ["--jsonl"]:
+            assert len(output.splitlines()) == 1
+    else:
+        assert output == expected
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--file-id", "12"],
+        ["--operation", "sync", "--file-id", "12"],
+        ["--operation", "all_newer"],
+    ],
+)
+def test_file_sync_requires_operation_and_ids(capture_urlopen, monkeypatch, args):
+    configure, captured = capture_urlopen
+    configure({})
+
+    with pytest.raises(SystemExit) as exc_info:
+        run_main(monkeypatch, ["cbrain", "file", "sync", *args])
+
+    assert exc_info.value.code == 2
+    assert captured == {}
+
+
+def test_file_sync_rejects_invalid_id_before_submitting(capture_urlopen, monkeypatch, capsys):
+    configure, captured = capture_urlopen
+    configure({})
+
+    result = run_main(
+        monkeypatch,
+        ["cbrain", "--json", "file", "sync", "--operation", "sync_local", "--file-id", "12", "0"],
+    )
+
+    assert result == 1
+    assert "--file-id" in parse_json_output(capsys)["error"]
+    assert captured == {}
+
+
+def test_file_sync_reports_http_failure(capture_urlopen, monkeypatch, capsys):
+    configure, _ = capture_urlopen
+    configure(side_effect=HTTPError(URL, 403, "Forbidden", {}, None))
+
+    result = run_main(
+        monkeypatch,
+        ["cbrain", "--jsonl", "file", "sync", "--operation", "sync_local", "--file-id", "12"],
+    )
+
+    assert result == 1
+    error = parse_json_output(capsys)
+    assert error["status"] == 403
+    assert "Forbidden" in error["error"]
+
+
+@pytest.mark.parametrize(
+    ("operation", "response", "error"),
+    [
+        ("sync_local", {"notice": "Marked files."}, "background_activity_id"),
+        ("all_newer", {"background_activity_id": 42}, "notice"),
+        ("sync_local", {"error": "Provider unavailable"}, "Provider unavailable"),
+    ],
+)
+def test_file_sync_rejects_unexpected_result(
+    mock_urlopen, monkeypatch, capsys, operation, response, error
+):
+    mock_urlopen(response)
+
+    result = run_main(
+        monkeypatch,
+        ["cbrain", "--json", "file", "sync", "--operation", operation, "--file-id", "12"],
+    )
+
+    assert result == 1
+    assert error in parse_json_output(capsys)["error"]

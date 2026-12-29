@@ -4,9 +4,13 @@ import os
 from cbrain_cli import endpoints
 from cbrain_cli.cli_utils import (
     CbrainClient,
+    CliApiError,
+    CliResponseError,
     CliValidationError,
     pagination,
 )
+
+FILE_SYNC_OPERATIONS = ("sync_local", "all_newer")
 
 
 def show_file(args):
@@ -138,6 +142,27 @@ def move_file(args):
         (response_data, response_status) or None if error
     """
     return _change_provider(args, "move")
+
+
+def sync_files(args):
+    """Refresh the local cache or mark in-sync copies stale on all caches."""
+    operation = getattr(args, "operation", None)
+    if operation not in FILE_SYNC_OPERATIONS:
+        raise CliValidationError("Unsupported file sync operation", field="--operation")
+    file_ids = getattr(args, "file_id", None)
+    if not file_ids or any(file_id <= 0 for file_id in file_ids):
+        raise CliValidationError("File IDs must be positive", field="--file-id")
+
+    payload = {"file_ids": [str(file_id) for file_id in file_ids], "operation": operation}
+    data, _ = CbrainClient.from_credentials().send(
+        "POST", endpoints.USERFILES_SYNC_MULTIPLE, payload=payload
+    )
+    if isinstance(data, dict) and data.get("error"):
+        raise CliApiError(data["error"])
+    expected = "notice" if operation == "all_newer" else "background_activity_id"
+    if not isinstance(data, dict) or not data.get(expected):
+        raise CliResponseError(f"Missing {expected} in file sync response")
+    return data
 
 
 def list_files(args):
