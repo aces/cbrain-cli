@@ -84,10 +84,11 @@ def print_boutiques_descriptor(boutiques_descriptor, args):
     if boutiques_descriptor is None:
         return
 
+    if output_json(args, boutiques_descriptor):
+        return
+
     if not boutiques_descriptor:
         print("No Boutiques descriptor found.")
         return
 
-    if output_json(args, boutiques_descriptor):
-        return
     json_printer(boutiques_descriptor)
