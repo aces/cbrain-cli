@@ -391,6 +391,7 @@ def test_print_tool_configs_list_with_defaults(capsys):
         (tool_configs_fmt.print_tool_configs_list, [{"id": 7}]),
         (tool_configs_fmt.print_tool_config_details, {"id": 7}),
         (tool_configs_fmt.print_boutiques_descriptor, {"name": "Tool"}),
+        (tool_configs_fmt.print_boutiques_descriptor, {}),
     ],
 )
 @pytest.mark.parametrize("mode", ["json", "jsonl"])
