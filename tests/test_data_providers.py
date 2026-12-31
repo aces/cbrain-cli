@@ -1,5 +1,7 @@
 import json
+import urllib.error
 from unittest.mock import Mock
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -10,7 +12,8 @@ from cbrain_cli.data.data_providers import (
     list_data_providers,
     show_data_provider,
 )
-from tests.conftest import install_auth
+from cbrain_cli.formatter.data_providers_fmt import print_provider_details, print_providers_list
+from tests.conftest import TOKEN, URL, install_auth, parse_json_output
 from tests.conftest import make_args as _args
 
 
@@ -96,3 +99,126 @@ def test_delete_unregistered_files_refuses_missing_or_registered_names(monkeypat
     with pytest.raises(CliValidationError, match="Files are missing or registered: target"):
         delete_unregistered_files(_args(id=1, basenames=["target"]))
     client.send.assert_not_called()
+
+    # plan.md item 27, CBRAIN v8 checklist: Data providers (list and show)
+
+
+PROVIDER = {
+    "id": 2,
+    "name": "LocalDP",
+    "type": "FlatDirSshDataProvider",
+    "description": "Main storage",
+    "remote_user": "cbrain",
+    "remote_host": "storage.example.org",
+    "remote_dir": "/data",
+    "remote_port": 22,
+    "user_id": 1,
+    "group_id": 3,
+    "online": True,
+    "read_only": False,
+}
+OFFLINE = {**PROVIDER, "id": 4, "name": "ArchiveDP", "online": False}
+
+
+# GET /data_providers
+
+
+def test_list_data_providers_sends_get_with_pagination(capture_urlopen):
+    configure, captured = capture_urlopen
+    configure([PROVIDER, OFFLINE])
+
+    result = list_data_providers(_args(page=2, per_page=10))
+
+    url = urlparse(captured["url"])
+    assert captured["method"] == "GET"
+    assert url.path == "/data_providers"
+    assert parse_qs(url.query) == {"page": ["2"], "per_page": ["10"]}
+    assert captured["data"] is None
+    assert captured["headers"].get("Authorization") == f"Bearer {TOKEN}"
+    assert [p["id"] for p in result] == [2, 4]
+
+
+def test_list_data_providers_server_error_raises(capture_urlopen):
+    configure, _ = capture_urlopen
+    configure(side_effect=urllib.error.HTTPError(URL, 500, "Internal Server Error", {}, None))
+
+    with pytest.raises(CliApiError) as exc_info:
+        list_data_providers(_args())
+
+    assert exc_info.value.status == 500
+
+
+def test_print_providers_list_text(capsys):
+    print_providers_list([PROVIDER, OFFLINE], _args())
+
+    out = capsys.readouterr().out
+    assert "LocalDP" in out
+    assert "ArchiveDP" in out
+    assert "Yes" in out
+    assert "No" in out
+
+
+def test_print_providers_list_empty_text(capsys):
+    print_providers_list([], _args())
+
+    assert "No data providers found." in capsys.readouterr().out
+
+
+def test_print_providers_list_json(capsys):
+    print_providers_list([PROVIDER], _args(json=True))
+
+    assert parse_json_output(capsys) == [PROVIDER]
+
+
+def test_print_providers_list_jsonl(capsys):
+    print_providers_list([PROVIDER, OFFLINE], _args(jsonl=True))
+
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert [json.loads(line) for line in lines] == [PROVIDER, OFFLINE]
+
+
+# GET /data_providers/{id}
+
+
+def test_show_data_provider_sends_requested_id(capture_urlopen):
+    configure, captured = capture_urlopen
+    configure(PROVIDER)
+
+    result = show_data_provider(_args(id=2))
+
+    assert captured["method"] == "GET"
+    assert urlparse(captured["url"]).path == "/data_providers/2"
+    assert result == PROVIDER
+
+
+def test_show_data_provider_http_404_raises(capture_urlopen):
+    configure, _ = capture_urlopen
+    configure(side_effect=urllib.error.HTTPError(URL, 404, "Not Found", {}, None))
+
+    with pytest.raises(CliApiError) as exc_info:
+        show_data_provider(_args(id=999))
+
+    assert exc_info.value.status == 404
+
+
+def test_print_provider_details_text(capsys):
+    print_provider_details(PROVIDER, _args())
+
+    out = capsys.readouterr().out
+    assert "DATA PROVIDER DETAILS" in out
+    assert "LocalDP" in out
+    assert "CONNECTION INFO" in out
+    assert "storage.example.org" in out
+
+
+def test_print_provider_details_json(capsys):
+    print_provider_details(PROVIDER, _args(json=True))
+
+    assert parse_json_output(capsys) == PROVIDER
+
+
+def test_print_provider_details_jsonl(capsys):
+    print_provider_details(PROVIDER, _args(jsonl=True))
+
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert [json.loads(line) for line in lines] == [PROVIDER]
