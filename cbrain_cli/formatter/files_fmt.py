@@ -123,6 +123,33 @@ def print_move_copy_result(response_data, response_status, operation="move", arg
         print(f"File {operation} failed with status: {response_status}")
 
 
+def print_compression_result(response_data, args):
+    """
+    Print the result of a file compress or uncompress operation.
+
+    Parameters
+    ----------
+    response_data : dict
+        Response data from the server
+    args : argparse.Namespace
+        Command line arguments, including the --json flag
+    """
+    if output_json(args, response_data):
+        return
+
+    message = (response_data.get("message") or "").strip()
+    if message:
+        print(message)
+
+    # CBRAIN misspells this key as "backgroud_activity_id" for these two operations.
+    # It is null when there was nothing to compress or uncompress.
+    background_activity_id = response_data.get("background_activity_id") or response_data.get(
+        "backgroud_activity_id"
+    )
+    if background_activity_id:
+        print(f"Background activity ID: {background_activity_id}")
+
+
 def print_delete_result(response_data, args):
     """
     Print the result of a file delete operation.

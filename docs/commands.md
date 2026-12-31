@@ -125,16 +125,18 @@ options:
 ### cbrain file
 
 ```text
-usage: cbrain file [-h] {list,show,upload,copy,move,delete} ...
+usage: cbrain file [-h] {list,show,upload,copy,move,compress,uncompress,delete} ...
 
 positional arguments:
-  {list,show,upload,copy,move,delete}
+  {list,show,upload,copy,move,compress,uncompress,delete}
                         File actions
     list                List files
     show                Show file details
     upload              Upload a file to CBRAIN
     copy                Copy files to another data provider
     move                Move files to another data provider
+    compress            Compress files with gzip
+    uncompress          Uncompress gzip files
     delete              Delete a file
 
 options:
@@ -213,6 +215,28 @@ options:
                         One or more file IDs to move
   --data-provider-id DP_ID, --data-provider DP_ID, --dp-id DP_ID
                         Destination data provider ID
+```
+
+#### cbrain file compress
+
+```text
+usage: cbrain file compress [-h] --file-id FILE_ID [FILE_ID ...]
+
+options:
+  -h, --help            show this help message and exit
+  --file-id FILE_ID [FILE_ID ...]
+                        One or more file IDs to compress
+```
+
+#### cbrain file uncompress
+
+```text
+usage: cbrain file uncompress [-h] --file-id FILE_ID [FILE_ID ...]
+
+options:
+  -h, --help            show this help message and exit
+  --file-id FILE_ID [FILE_ID ...]
+                        One or more file IDs to uncompress
 ```
 
 #### cbrain file delete

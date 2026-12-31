@@ -26,7 +26,9 @@ def data_provider_is_alive(data_provider_id):
 # Files
 USERFILES = "/userfiles"
 USERFILES_CHANGE_PROVIDER = f"{USERFILES}/change_provider"
+USERFILES_COMPRESS = f"{USERFILES}/compress"
 USERFILES_DELETE_FILES = f"{USERFILES}/delete_files"
+USERFILES_UNCOMPRESS = f"{USERFILES}/uncompress"
 
 
 def userfile(file_id):

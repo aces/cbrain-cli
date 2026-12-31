@@ -25,11 +25,13 @@ from cbrain_cli.handlers import (
     handle_dataprovider_is_alive,
     handle_dataprovider_list,
     handle_dataprovider_show,
+    handle_file_compress,
     handle_file_copy,
     handle_file_delete,
     handle_file_list,
     handle_file_move,
     handle_file_show,
+    handle_file_uncompress,
     handle_file_upload,
     handle_project_list,
     handle_project_show,
@@ -242,6 +244,30 @@ def build_parser():
         help="Destination data provider ID",
     )
     file_move_parser.set_defaults(func=handle_errors(handle_file_move))
+
+    # file compress
+    file_compress_parser = file_subparsers.add_parser("compress", help="Compress files with gzip")
+    file_compress_parser.add_argument(
+        "--file-id",
+        dest="file_id",
+        type=int,
+        nargs="+",
+        required=True,
+        help="One or more file IDs to compress",
+    )
+    file_compress_parser.set_defaults(func=handle_errors(handle_file_compress))
+
+    # file uncompress
+    file_uncompress_parser = file_subparsers.add_parser("uncompress", help="Uncompress gzip files")
+    file_uncompress_parser.add_argument(
+        "--file-id",
+        dest="file_id",
+        type=int,
+        nargs="+",
+        required=True,
+        help="One or more file IDs to uncompress",
+    )
+    file_uncompress_parser.set_defaults(func=handle_errors(handle_file_uncompress))
 
     # file delete
     file_delete_parser = file_subparsers.add_parser("delete", help="Delete a file")

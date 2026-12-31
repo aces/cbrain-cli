@@ -73,6 +73,15 @@ For a new upload, confirm the destination and that you have permission to share 
 cbrain file upload "example scan.nii" --data-provider-id 15 --group-id 3
 ```
 
+To save space on a data provider, compress files with gzip. `file uncompress` reverses it.
+
+```bash
+cbrain file compress --file-id 99 100
+cbrain file uncompress --file-id 99 100
+```
+
+The server skips files it can't change, for example when the provider is read-only or a file with the new name already exists.
+
 For queued work, look up the activity ID in `cbrain background list` and inspect it with `cbrain background show 42`. A queued request does not guarantee completion.
 
 ### Before deleting data

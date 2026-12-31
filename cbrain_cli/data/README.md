@@ -37,6 +37,8 @@ Check exact path strings in [test_endpoints.py](../../tests/test_endpoints.py) a
   * `cbrain file upload /path/to/file.nii --data-provider-id 15 --group-id 3`
   * `cbrain file copy --file-id 2 3 --data-provider-id 15`
   * `cbrain file move --file-id 2 --data-provider-id 15`
+  * `cbrain file compress --file-id 2 3`
+  * `cbrain file uncompress --file-id 2 3`
   * `cbrain file delete 99`
 
 * **`projects.py`**: Keeps user research organized (`cbrain project`).
