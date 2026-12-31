@@ -109,7 +109,7 @@ PROVIDER = {
     "type": "FlatDirSshDataProvider",
     "description": "Main storage",
     "remote_user": "cbrain",
-    "remote_host": "storage.example.org",
+    "remote_host": "storage01",
     "remote_dir": "/data",
     "remote_port": 22,
     "user_id": 1,
@@ -208,7 +208,7 @@ def test_print_provider_details_text(capsys):
     assert "DATA PROVIDER DETAILS" in out
     assert "LocalDP" in out
     assert "CONNECTION INFO" in out
-    assert "storage.example.org" in out
+    assert "storage01" in out
 
 
 def test_print_provider_details_json(capsys):
