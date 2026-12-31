@@ -140,6 +140,48 @@ def move_file(args):
     return _change_provider(args, "move")
 
 
+def _change_compression(args, endpoint):
+    file_ids = getattr(args, "file_id", None)
+    if not file_ids:
+        raise CliValidationError("File ID(s) are required", field="--file-id")
+    data, _ = CbrainClient.from_credentials().send("POST", endpoint, payload={"file_ids": file_ids})
+    return data
+
+
+def compress_files(args):
+    """
+    Compress files with gzip on their data provider.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Command line arguments, including file-id (list)
+
+    Returns
+    -------
+    dict
+        Response data
+    """
+    return _change_compression(args, endpoints.USERFILES_COMPRESS)
+
+
+def uncompress_files(args):
+    """
+    Uncompress gzip files on their data provider.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Command line arguments, including file-id (list)
+
+    Returns
+    -------
+    dict
+        Response data
+    """
+    return _change_compression(args, endpoints.USERFILES_UNCOMPRESS)
+
+
 def list_files(args):
     """
     Get list of all files from CBRAIN.
