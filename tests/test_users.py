@@ -1,12 +1,13 @@
 import json
 import urllib.error
 from unittest.mock import MagicMock
+from urllib.parse import urlparse
 
 import pytest
 
 from cbrain_cli.cli_utils import CliApiError
 from cbrain_cli.users import user_details, whoami_user
-from tests.conftest import URL, install_auth, make_args, parse_json_output
+from tests.conftest import TOKEN, URL, install_auth, make_args, parse_json_output
 
 
 def test_user_details_http_error_raises(monkeypatch):
@@ -149,3 +150,68 @@ def test_login_then_whoami_uses_fresh_credentials(monkeypatch, sessions_creds_fi
     client = CbrainClient.from_credentials()
     assert (client.base_url, client.token, client.user_id) == ("", "", None)
     assert is_authenticated() is False
+
+
+# plan.md item 27, CBRAIN v8 checklist: GET /users/{id}
+
+USER = {"id": 42, "login": "admin", "full_name": "Admin User"}
+
+
+def test_whoami_requests_current_user_id(capture_urlopen, capsys):
+    install_auth(user_id=42)
+    configure, captured = capture_urlopen
+    configure(USER)
+
+    assert whoami_user(make_args()) is None
+
+    assert captured["method"] == "GET"
+    assert urlparse(captured["url"]).path == "/users/42"
+    assert captured["headers"].get("Authorization") == f"Bearer {TOKEN}"
+    assert "Current user: admin (Admin User)" in capsys.readouterr().out
+
+
+def test_whoami_jsonl_output(capture_urlopen, capsys):
+    install_auth(user_id=42)
+    configure, _ = capture_urlopen
+    configure(USER)
+
+    assert whoami_user(make_args(jsonl=True)) == 0
+
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert len(lines) == 1
+    assert json.loads(lines[0]) == {"login": "admin", "full_name": "Admin User", "server": URL}
+
+
+def test_user_details_permitted_lookup_of_other_user(capture_urlopen):
+    install_auth(user_id=42)
+    configure, captured = capture_urlopen
+    other = {"id": 9, "login": "alice", "full_name": "Alice"}
+    configure(other)
+
+    result = user_details(9)
+
+    assert captured["method"] == "GET"
+    assert urlparse(captured["url"]).path == "/users/9"
+    assert result == other
+
+
+def test_user_details_denied_lookup_raises(capture_urlopen):
+    install_auth(user_id=42)
+    configure, _ = capture_urlopen
+    configure(side_effect=urllib.error.HTTPError(URL, 403, "Forbidden", {}, None))
+
+    with pytest.raises(CliApiError) as exc_info:
+        user_details(9)
+
+    assert exc_info.value.status == 403
+
+
+def test_whoami_rejected_token_raises(capture_urlopen):
+    install_auth(user_id=42)
+    configure, _ = capture_urlopen
+    configure(side_effect=urllib.error.HTTPError(URL, 401, "Unauthorized", {}, None))
+
+    with pytest.raises(CliApiError) as exc_info:
+        whoami_user(make_args())
+
+    assert exc_info.value.status == 401
