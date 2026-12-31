@@ -1,15 +1,19 @@
+import json
+
 import pytest
 
 from cbrain_cli.cli_utils import CliValidationError
 from cbrain_cli.data.files import (
+    compress_files,
     copy_file,
     delete_file,
     list_files,
     move_file,
     show_file,
+    uncompress_files,
     upload_file,
 )
-from tests.conftest import install_auth
+from tests.conftest import install_auth, parse_json_output, run_main
 from tests.conftest import make_args as _args
 
 
@@ -137,3 +141,61 @@ def test_upload_file_success(monkeypatch, tmp_path):
     assert result[2] == upload_path.name
     assert 'filename="scan 東京.bin"'.encode() in captured["body"]
     assert "multipart/form-data" in captured["content_type"]
+
+
+@pytest.mark.parametrize("operation", [compress_files, uncompress_files])
+def test_compression_missing_file_ids_raises(operation):
+    with pytest.raises(CliValidationError):
+        operation(_args(file_id=None))
+
+
+@pytest.mark.parametrize("command", ["compress", "uncompress"])
+def test_compression_sends_all_file_ids(monkeypatch, capture_urlopen, capsys, command):
+    configure, captured = capture_urlopen
+    # The server spells the key this way for both operations.
+    configure({"message": "2 files in background.", "backgroud_activity_id": 7})
+
+    assert not run_main(monkeypatch, ["cbrain", "file", command, "--file-id", "10", "11"])
+
+    assert captured["method"] == "POST"
+    assert captured["url"].endswith(f"/userfiles/{command}")
+    assert json.loads(captured["data"]) == {"file_ids": [10, 11]}
+    out = capsys.readouterr().out
+    assert "2 files in background." in out
+    assert "Background activity ID: 7" in out
+
+
+def test_compression_reads_the_correctly_spelled_activity_id(monkeypatch, capture_urlopen, capsys):
+    configure, _ = capture_urlopen
+    configure({"message": "ok", "background_activity_id": 8})
+
+    assert not run_main(monkeypatch, ["cbrain", "file", "compress", "--file-id", "10"])
+
+    assert "Background activity ID: 8" in capsys.readouterr().out
+
+
+def test_compression_with_nothing_to_do(monkeypatch, capture_urlopen, capsys):
+    configure, _ = capture_urlopen
+    configure({"message": "Nothing to compress.", "backgroud_activity_id": None})
+
+    assert not run_main(monkeypatch, ["cbrain", "file", "compress", "--file-id", "10"])
+
+    assert capsys.readouterr().out == "Nothing to compress.\n"
+
+
+def test_compression_json_output_is_the_server_response(monkeypatch, capture_urlopen, capsys):
+    response = {"message": "ok", "backgroud_activity_id": 7}
+    configure, _ = capture_urlopen
+    configure(response)
+
+    assert not run_main(monkeypatch, ["cbrain", "--json", "file", "uncompress", "--file-id", "10"])
+
+    assert parse_json_output(capsys) == response
+
+
+def test_compression_without_file_id_is_rejected(monkeypatch, capsys):
+    with pytest.raises(SystemExit) as error:
+        run_main(monkeypatch, ["cbrain", "file", "compress"])
+
+    assert error.value.code == 2
+    assert "--file-id" in capsys.readouterr().err
