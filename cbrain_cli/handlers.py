@@ -81,6 +81,22 @@ def handle_file_move(args):
         return 1
 
 
+def handle_file_compress(args):
+    """Compress one or more files with gzip and display the operation result."""
+    result = files.compress_files(args)
+    if result is None:
+        return 1
+    files_fmt.print_compression_result(result, args)
+
+
+def handle_file_uncompress(args):
+    """Uncompress one or more gzip files and display the operation result."""
+    result = files.uncompress_files(args)
+    if result is None:
+        return 1
+    files_fmt.print_compression_result(result, args)
+
+
 def handle_file_delete(args):
     """Delete a specific file from CBRAIN and display the deletion status."""
     if not confirm_destructive(args, f"Delete file {args.file_id}?"):
