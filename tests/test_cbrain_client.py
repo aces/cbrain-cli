@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 import cbrain_cli.cli_utils as cu
-from cbrain_cli.cli_utils import CbrainClient, CliApiError, CliValidationError
+from cbrain_cli.cli_utils import CbrainClient, CliApiError, CliValidationError, describe_error
 from cbrain_cli.config import DEFAULT_TIMEOUT
 from tests.conftest import TOKEN, URL, install_auth
 
@@ -128,6 +128,26 @@ def test_get_wraps_http_error(client, capture_urlopen):
         client.get("/tools")
     assert exc_info.value.status == 404
     assert isinstance(exc_info.value.__cause__, urllib.error.HTTPError)
+
+
+@pytest.mark.parametrize("method", ["get", "send", "post_form", "post_multipart"])
+def test_non_utf8_body_reported_as_invalid_response(client, capture_urlopen, method):
+    """A non-UTF-8 response body must not crash with a raw UnicodeDecodeError."""
+    configure, _ = capture_urlopen
+    configure(raw_body=b"\xff\xfe\x00bad")
+
+    with pytest.raises(UnicodeDecodeError) as exc_info:
+        if method == "get":
+            client.get("/tools")
+        elif method == "send":
+            client.send("POST", "/tags", payload={})
+        elif method == "post_form":
+            client.post_form("/session", {"login": "u"})
+        else:
+            client.post_multipart("/userfiles", b"body", "multipart/form-data; boundary=x")
+
+    message, _, _ = describe_error(exc_info.value)
+    assert message == "Invalid response from server"
 
 
 def test_send_post(client, capture_urlopen):

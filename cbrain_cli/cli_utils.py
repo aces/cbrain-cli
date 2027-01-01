@@ -407,7 +407,7 @@ def describe_error(error):
         The error message for JSON output, the lines printed in text mode, and
         the HTTP status when available.
     """
-    if isinstance(error, json.JSONDecodeError):
+    if isinstance(error, (json.JSONDecodeError, UnicodeDecodeError)):
         message = "Invalid response from server"
         return message, [f"Failed: {message}"], None
     if isinstance(error, KeyboardInterrupt):
