@@ -336,7 +336,7 @@ def test_command_validation_error_is_structured(
     "body,expected",
     [
         (b"<html>not json</html>", "Invalid response from server"),
-        (b"\xff", "Operation failed: 'utf-8' codec can't decode byte 0xff"),
+        (b"\xff", "Invalid response from server"),
         (b"[]", "Operation failed: 'list' object has no attribute 'get'"),
     ],
 )
