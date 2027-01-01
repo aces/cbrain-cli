@@ -43,7 +43,22 @@ class _HttpOnlyHandler(urllib.request.BaseHandler):
             raise CliValidationError("CBRAIN URLs must use HTTP or HTTPS")
 
 
-_HTTP_OPENER = urllib.request.build_opener(_HttpOnlyHandler())
+def _origin(url):
+    parts = urllib.parse.urlsplit(url)
+    return parts.scheme.lower(), (parts.hostname or "").lower(), parts.port
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # urllib (3.12) still forwards Authorization across origins on redirect;
+        # drop the bearer token unless the target is the same scheme/host/port.
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and _origin(newurl) != _origin(req.full_url):
+            new.headers.pop("Authorization", None)
+        return new
+
+
+_HTTP_OPENER = urllib.request.build_opener(_HttpOnlyHandler(), _SafeRedirectHandler())
 
 
 class CbrainClient:

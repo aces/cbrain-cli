@@ -112,6 +112,23 @@ def test_get_rejects_redirect_to_ftp(client, monkeypatch):
     ftp_open.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    ("newurl", "expected"),
+    [
+        ("https://a.test/y", "Bearer t"),  # same origin keeps the token
+        ("https://a.test:443/x", None),  # different port drops it
+        ("https://b.test/x", None),  # different host drops it
+        ("http://a.test/x", None),  # different scheme drops it
+    ],
+)
+def test_redirect_drops_authorization_cross_origin(newurl, expected):
+    req = urllib.request.Request("https://a.test/x", headers={"Authorization": "Bearer t"})
+    new = cu._SafeRedirectHandler().redirect_request(
+        req, BytesIO(), 302, "Found", Message(), newurl
+    )
+    assert new.headers.get("Authorization") == expected
+
+
 def test_get_relative_path_from_credentials(capture_urlopen):
     install_auth()
     configure, captured = capture_urlopen
